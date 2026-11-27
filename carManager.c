@@ -1,8 +1,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-#include "carManagment.h"
-#include "globalVariables.h"
+#include "carManager.h"
 
 void addSpecificCarToLane(struct Lane* lane, const struct Vehicle* car) {
     if (lane->vehiclesOnLane == nullptr) {
@@ -47,7 +46,7 @@ struct Vehicle deleteNthCarFromLane(struct Lane* lane, int* vehiclesCounter, con
 }
 
 void deleteCarsFromLanes(struct CrossroadManager* m) {
-    for (int i = 0; i < numberOfLanes; ++i) {
+    for (int i = 0; i < m->numberOfLanes; ++i) {
         if (m->isHorizontalLightGreen) {
             if (m->roads[north].lanes[i].vehiclesLength > 0)
                 deleteNthCarFromLane(&m->roads[north].lanes[i], &m->carCounter, 0);
@@ -65,7 +64,7 @@ void deleteCarsFromLanes(struct CrossroadManager* m) {
 
 void moveCarsToAvailableLanes(const struct CrossroadManager* m) {
     for (int i = 0; i < maxDirections; ++i) {
-        for (int j = 0; j < numberOfLanes; ++j) {
+        for (int j = 0; j < m->numberOfLanes; ++j) {
             if (j > 0) {
                 const int currentLaneLength = m->roads[i].lanes[j].vehiclesLength;
                 const int leftLaneLength = m->roads[i].lanes[j-1].vehiclesLength;
@@ -79,7 +78,7 @@ void moveCarsToAvailableLanes(const struct CrossroadManager* m) {
                 }
             }
 
-            if (j < numberOfLanes - 1) {
+            if (j < m->numberOfLanes - 1) {
                 const int currentLaneLength = m->roads[i].lanes[j].vehiclesLength;
                 const int rightLaneLength = m->roads[i].lanes[j+1].vehiclesLength;
                 const int carDifference = currentLaneLength - rightLaneLength;
@@ -97,7 +96,7 @@ void moveCarsToAvailableLanes(const struct CrossroadManager* m) {
 
 void spawnNewCars(const struct CrossroadManager* m) {
     for (int i = 0; i < maxDirections; ++i) {
-        for (int j = 0; j < numberOfLanes; ++j) {
+        for (int j = 0; j < m->numberOfLanes; ++j) {
             const double randomNum = (double)rand()/(double)RAND_MAX;
 
             printf("%f", randomNum);
@@ -109,7 +108,7 @@ void spawnNewCars(const struct CrossroadManager* m) {
 
 void simulateCarMovement(struct CrossroadManager* m) {
     deleteCarsFromLanes(m);
-    if (numberOfLanes > 1)
+    if (m->numberOfLanes > 1)
         moveCarsToAvailableLanes(m);
 }
 

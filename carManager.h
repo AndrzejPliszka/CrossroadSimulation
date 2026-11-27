@@ -1,5 +1,5 @@
-#ifndef CROSSROADSIMULATION_CARMANAGMENT_H
-#define CROSSROADSIMULATION_CARMANAGMENT_H
+#ifndef CROSSROADSIMULATION_CARMANAGER_H
+#define CROSSROADSIMULATION_CARMANAGER_H
 
 #include "crossroadTypes.h"
 
@@ -11,4 +11,4 @@ void moveCarsToAvailableLanes(const struct CrossroadManager* m);
 void spawnNewCars(const struct CrossroadManager* m);
 void simulateCarMovement(struct CrossroadManager* m);
 
-#endif //CROSSROADSIMULATION_CARMANAGMENT_H
+#endif //CROSSROADSIMULATION_CARMANAGER_H

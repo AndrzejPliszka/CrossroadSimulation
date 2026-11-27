@@ -37,6 +37,9 @@ struct CrossroadManager {
     bool isHorizontalLightGreen;
     int carCounter;
     struct Road roads[4];
+
+    const int trafficLightChangeCooldown;
+    const int numberOfLanes;
 };
 
 
