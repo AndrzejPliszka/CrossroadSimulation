@@ -1,6 +1,6 @@
-#include "formatting.h"
 #include "string.h"
 
+#include "formatting.h"
 #include "crossroadTypes.h"
 
 char* getNumberEndString(const int number) {

@@ -1,7 +1,7 @@
 #include "stdio.h"
 
-#include "crossroadTypes.h"
 #include "displayManager.h"
+#include "crossroadTypes.h"
 #include "formatting.h"
 
 void printRoadInfo(const enum Direction direction, const struct CrossroadManager* m) {

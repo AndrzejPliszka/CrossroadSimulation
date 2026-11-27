@@ -4,78 +4,128 @@
 #include "assert.h"
 
 #include "simulationLogic.h"
+
+#include <time.h>
+
 #include "globalVariables.h"
 #include "crossroadTypes.h"
 #include "formatting.h"
 #include "carManager.h"
 
-struct CrossroadManager initializeCrossroadManager(char filePath[], double carSpawnRates[]) {
-    if (carSpawnRates == nullptr)
-        perror("You didn't specify carSpawnRates! (give double Array of length of Direction::maxDirections");
+struct Vehicle* getCarsFromFile(FILE* file, const int vehicleLength, const int vehicleCapacity) {
+    char buffer[100];
+    auto vehicles = (struct Vehicle*)calloc(vehicleCapacity, sizeof(struct Vehicle));
+    for (int i = 0; i < vehicleLength; ++i) {
+        fgets(buffer, sizeof buffer, file);
 
+        const int id = (int)strtol(strtok(buffer, " "), nullptr, 10);
+        const int creationTimestamp = (int)strtol(strtok(nullptr, " "), nullptr, 10);
+
+        vehicles[i] = (struct Vehicle){
+            .id = id,
+            .creationTimestamp = creationTimestamp,
+        };
+    }
+
+    return vehicles;
+}
+
+struct Lane* getLanesFromFile(FILE* file, const int laneAmount) {
+    char buffer[100];
+    auto const lanes = (struct Lane*)malloc(sizeof(struct Lane) * laneAmount);
+    for (int i = 0; i < laneAmount; ++i) {
+        fgets(buffer, sizeof buffer, file);
+
+        const int vehiclesLength = (int) strtol(strtok(buffer, " "), nullptr, 10);
+        const int vehiclesCapacity = (int) strtol(strtok(nullptr, " "), nullptr, 10);
+
+        struct Vehicle* vehicles = getCarsFromFile(file, vehiclesLength, vehiclesCapacity);
+
+        lanes[i] = (struct Lane){
+            .id = i,
+            .vehiclesLength = vehiclesLength,
+            .vehiclesCapacity = vehiclesCapacity,
+            .vehiclesOnLane = vehicles,
+        };
+
+        printf("%d %d %d\n", lanes[i].id, lanes[i].vehiclesLength, lanes[i].vehiclesCapacity);
+    }
+
+    return lanes;
+}
+
+struct Road getRoadFromFile(FILE* file, const int laneAmount) {
+    char buffer[50];
+    fgets(buffer, sizeof buffer, file);
+
+    char* directionString = strtok(buffer, " ");
+    const enum Direction direction = getDirectionFromString(directionString);
+    if (direction == maxDirections)
+        perror("WRONG FILE FORMAT!!!");
+
+    const double probability = strtod(strtok(nullptr, " "), nullptr);
+
+    struct Lane* lanes = getLanesFromFile(file, laneAmount);
+
+    return (struct Road){
+        .direction = direction,
+        .carSpawnProbability = probability,
+        .lanes = lanes,
+    };
+}
+
+void getConstCrossroadDataFromFile(FILE* file, int* trafficLightCooldown, int* laneNumber) {
+    char buffer[30];
+    fgets(buffer, sizeof buffer, file);
+
+    *trafficLightCooldown = (int)strtol(strtok(buffer, " "), nullptr, 10);
+    *laneNumber = (int)strtol(strtok(nullptr, " "), nullptr, 10);
+}
+
+void getChangingCrossroadDataFromFile(FILE* file, int* timestamp, bool* isGreenLight, int* carCounter) {
+    char buffer[30];
+    fgets(buffer, sizeof buffer, file);
+
+    *timestamp = (int)strtol(strtok(buffer, " "), nullptr, 10);
+    *isGreenLight = (bool)strtol(strtok(nullptr, " "), nullptr, 10);
+    *carCounter = (int)strtol(strtok(nullptr, " "), nullptr, 10);
+}
+
+struct CrossroadManager initializeCrossroadManager(char filePath[]) {
     int timestamp = 0;
-    enum Direction direction = maxDirections;
+    bool isHorizontalLightGreen = true;
+    int carCounter = 0;
+
+    int trafficLightChange = 5;
+    int amountOfLanes = 1;
+
+    struct Road roads[4] = {};
     if (filePath != nullptr) {
         FILE *f = fopen(filePath, "r");
         if (f == nullptr) {
             perror("YOU TRIED TO OPEN FILE THAT DOESN'T EXIST!\nInitializing default crossroad instead\n");
-            initializeCrossroadManager(nullptr, carSpawnRates);
+            initializeCrossroadManager(nullptr);
         }
 
-        char tmp[100] = {};
-        //get timestamp
-        fgets(tmp, sizeof(tmp), f);
-        timestamp = (int)strtol(tmp, nullptr, 10); //strtol is used to convert char* to int
-        if (timestamp < 0) {
-            perror("Timestamp in file should be positive! Resetting timestamp to 0!\n");
-            timestamp = 0;
+        getConstCrossroadDataFromFile(f, &trafficLightChange, &amountOfLanes);
+        getChangingCrossroadDataFromFile(f, &timestamp, &isHorizontalLightGreen, &carCounter);
+
+        printf("Vars from file %d %d\n", trafficLightChange, amountOfLanes);
+        printf("More vars from file %d %d %d\n", timestamp, isHorizontalLightGreen, carCounter);
+
+        for (int i = 0; i < 4; ++i) {
+            roads[i] = getRoadFromFile(f, amountOfLanes);
         }
-
-        char directionString[7] = {};
-        fgets(directionString, sizeof(directionString), f);
-        directionString[strcspn(directionString, "\n")] = '\0';
-
-        direction = getDirectionFromString(directionString);
-        if (direction == maxDirections) {
-            perror("Wrong direction specified in file! Allowed directions are west, east, north and south!\n");
-        }
-    }
-
-    const struct Lane lane = {
-        0,
-        nullptr,
-        0,
-        0};
-
-    struct Lane carLane = lane;
-    addNewCarToLane(&carLane, 0);
-
-    struct Road roads[4];
-    for (int i = 0; i < 4; ++i) {
-        const struct Road road = {
-            .direction = i,
-            .lanes = malloc(sizeof(struct Lane) * numberOfLanes),
-            .carSpawnProbability = carSpawnRates[i],
-        };
-
-        assert(road.carSpawnProbability <= 1 && road.carSpawnProbability >= 0
-            && "carSpawnProbability needs to be between 0 and 1");
-
-        for (int laneIndex = 0; laneIndex < numberOfLanes; ++laneIndex) {
-            road.lanes[laneIndex] = direction == i ? carLane : lane;
-        }
-
-        roads[i] = road;
     }
 
     return (struct CrossroadManager){
         .currentTimestamp = timestamp,
-        .isHorizontalLightGreen = true,
-        .carCounter = 0,
+        .isHorizontalLightGreen = isHorizontalLightGreen,
+        .carCounter = carCounter,
         .roads = {roads[0], roads[1], roads[2], roads[3]},
 
-        .trafficLightChangeCooldown = trafficLightChangeCooldown,
-        .numberOfLanes = numberOfLanes
+        .trafficLightChangeCooldown = trafficLightChange,
+        .numberOfLanes = amountOfLanes
     };
 
 }

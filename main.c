@@ -37,7 +37,7 @@ int main(void) {
     }
 
     struct CrossroadManager manager =
-        initializeCrossroadManager(optionCharacter == 'f' ? input : nullptr, carSpawnRates);
+        initializeCrossroadManager(optionCharacter == 'f' ? input : nullptr);
 
     displaySimulation(&manager);
     while (getchar() == '\n'){

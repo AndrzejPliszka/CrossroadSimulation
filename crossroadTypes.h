@@ -22,14 +22,15 @@ struct Vehicle {
 
 struct Lane {
     int id;
-    struct Vehicle* vehiclesOnLane;
     int vehiclesLength;
     int vehiclesCapacity;
+    struct Vehicle* vehiclesOnLane;
 };
+
 struct Road {
     enum Direction direction;
-    struct Lane* lanes;
     double carSpawnProbability;
+    struct Lane* lanes;
 };
 
 struct CrossroadManager {
