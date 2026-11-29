@@ -1,0 +1,76 @@
+#include "string.h"
+#include "stdio.h"
+#include "stdlib.h"
+
+#include "fileManagement.h"
+
+void getVehiclesFromFile(struct Vehicle** vehicles, FILE* file, const int vehicleLength, const int vehicleCapacity) {
+    char buffer[100];
+    *vehicles = (struct Vehicle*)calloc(vehicleCapacity, sizeof(struct Vehicle));
+    for (int i = 0; i < vehicleLength; ++i) {
+        fgets(buffer, sizeof buffer, file);
+
+        const int id = (int)strtol(strtok(buffer, " "), nullptr, 10);
+        const int creationTimestamp = (int)strtol(strtok(nullptr, " "), nullptr, 10);
+
+        (*vehicles)[i] = (struct Vehicle){
+            .id = id,
+            .creationTimestamp = creationTimestamp,
+        };
+    }
+}
+
+void getLanesFromFile(struct Lane** lanes, FILE* file, const int laneAmount) {
+    char buffer[100];
+    *lanes = (struct Lane*)malloc(sizeof(struct Lane) * laneAmount);
+    for (int i = 0; i < laneAmount; ++i) {
+        fgets(buffer, sizeof buffer, file);
+
+        const int vehiclesLength = (int) strtol(strtok(buffer, " "), nullptr, 10);
+        const int vehiclesCapacity = (int) strtol(strtok(nullptr, " "), nullptr, 10);
+
+        struct Vehicle* vehicles = nullptr;
+        getVehiclesFromFile(&vehicles, file, vehiclesLength, vehiclesCapacity);
+
+        (*lanes)[i] = (struct Lane){
+            .id = i,
+            .vehiclesLength = vehiclesLength,
+            .vehiclesCapacity = vehiclesCapacity,
+            .vehiclesOnLane = vehicles,
+        };
+    }
+}
+
+struct Road getRoadFromFile(FILE* file, const int laneAmount, const enum Direction direction) {
+    char buffer[50];
+    fgets(buffer, sizeof buffer, file);
+
+    const double probability = strtod(strtok(buffer, " "), nullptr);
+
+    struct Lane* lanes = nullptr;
+    getLanesFromFile(&lanes, file, laneAmount);
+
+    return (struct Road){
+        .direction = direction,
+        .carSpawnProbability = probability,
+        .lanes = lanes,
+    };
+}
+
+void getConstCrossroadDataFromFile(FILE* file, int* trafficLightCooldown, int* laneNumber) {
+    char buffer[30];
+    fgets(buffer, sizeof buffer, file);
+
+    *trafficLightCooldown = (int)strtol(strtok(buffer, " "), nullptr, 10);
+    *laneNumber = (int)strtol(strtok(nullptr, " "), nullptr, 10);
+}
+
+void getChangingCrossroadDataFromFile(FILE* file, int* timestamp, bool* isGreenLight, int* carCounter) {
+    char buffer[30];
+    fgets(buffer, sizeof buffer, file);
+
+    *timestamp = (int)strtol(strtok(buffer, " "), nullptr, 10);
+    *isGreenLight = (bool)strtol(strtok(nullptr, " "), nullptr, 10);
+    *carCounter = (int)strtol(strtok(nullptr, " "), nullptr, 10);
+}
+

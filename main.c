@@ -3,7 +3,6 @@
 #include <string.h>
 
 #include "crossroadTypes.h"
-#include "formatting.h"
 #include "displayManager.h"
 #include "simulationLogic.h"
 
@@ -16,15 +15,6 @@ int main(void) {
     fgets(input, sizeof input, stdin);
     const long seed = strtol(input, nullptr, 10);
     srand(seed);
-
-    double carSpawnRates[maxDirections] = {};
-    for (int i = 0; i < maxDirections; ++i) {
-        printf("Enter probability for %s road: ", getStringFromDirection(i));
-        fgets(input, sizeof input, stdin);
-
-        //TODO: Add Validation and move to function!
-        carSpawnRates[i] = strtof(input, nullptr);
-    }
 
     printf("Enter - start simulation\n");
     printf("F - start simulation with file data\n");
