@@ -20,12 +20,12 @@ void addSpecificCarToLane(struct Lane* lane, const struct Vehicle* car) {
     lane->vehiclesOnLane[lane->vehiclesLength++] = *car;
 }
 
-void addNewCarToLane(struct Lane* lane, const int currentTimestamp) {
+/*void addNewCarToLane(struct Lane* lane, const int currentTimestamp) {
     static int currentVehicleId = 0;
     const struct Vehicle car = {currentVehicleId, currentTimestamp};
     addSpecificCarToLane(lane, &car);
     ++currentVehicleId;
-}
+}*/
 
 struct Vehicle deleteNthCarFromLane(struct Lane* lane, int* vehiclesCounter, const int n) {
     if (n < 0 || lane->vehiclesLength <= n) {
@@ -94,14 +94,20 @@ void moveCarsToAvailableLanes(const struct CrossroadManager* m) {
     }
 }
 
-void spawnNewCars(const struct CrossroadManager* m) {
+void spawnNewCars(struct CrossroadManager* m) {
     for (int i = 0; i < maxDirections; ++i) {
         for (int j = 0; j < m->numberOfLanes; ++j) {
             const double randomNum = (double)rand()/(double)RAND_MAX;
 
             printf("%f", randomNum);
-            if (randomNum <= m->roads[i].carSpawnProbability)
-                addNewCarToLane(&m->roads[i].lanes[j], m->currentTimestamp);
+            if (randomNum <= m->roads[i].carSpawnProbability) {
+                const auto car = (struct Vehicle){
+                    .id = m->currentCarId,
+                    .creationTimestamp = m->currentTimestamp,
+                };
+                ++m->currentCarId;
+                addSpecificCarToLane(&m->roads[i].lanes[j], &car);
+            }
         }
     }
 }

@@ -39,7 +39,9 @@ void freeAllMemory(const struct CrossroadManager* m) {
 struct CrossroadManager initializeCrossroadManager(char filePath[]) {
     int timestamp = 0;
     bool isHorizontalLightGreen = true;
+
     int carCounter = 0;
+    int currentCarId = 0;
 
     int trafficLightChange = 5;
     int amountOfLanes = 1;
@@ -52,7 +54,7 @@ struct CrossroadManager initializeCrossroadManager(char filePath[]) {
             return initializeCrossroadManager(nullptr);
         }
         getConstCrossroadDataFromFile(f, &trafficLightChange, &amountOfLanes);
-        getChangingCrossroadDataFromFile(f, &timestamp, &isHorizontalLightGreen, &carCounter);
+        getChangingCrossroadDataFromFile(f, &timestamp, &isHorizontalLightGreen, &carCounter, &currentCarId);
 
         for (int i = 0; i < maxDirections; ++i) {
             roads[i] = getRoadFromFile(f, amountOfLanes, i);
@@ -65,8 +67,10 @@ struct CrossroadManager initializeCrossroadManager(char filePath[]) {
     return (struct CrossroadManager){
         .currentTimestamp = timestamp,
         .isHorizontalLightGreen = isHorizontalLightGreen,
-        .carCounter = carCounter,
         .roads = {roads[0], roads[1], roads[2], roads[3]},
+
+        .carCounter = carCounter,
+        .currentCarId = currentCarId,
 
         .trafficLightChangeCooldown = trafficLightChange,
         .numberOfLanes = amountOfLanes

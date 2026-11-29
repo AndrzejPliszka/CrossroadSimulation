@@ -4,6 +4,28 @@
 
 #include "fileManagement.h"
 
+void saveDataToFile(FILE* file, const struct CrossroadManager* m) {
+    fprintf(file, "%d %d\n", m->trafficLightChangeCooldown, m->numberOfLanes);
+    fprintf(file, "%d %d %d %d\n",
+        m->currentTimestamp,
+        m->isHorizontalLightGreen,
+        m->carCounter,
+        m->currentCarId);
+
+    for (int i = 0; i < maxDirections; ++i) {
+        fprintf(file, "%f\n", m->roads[i].carSpawnProbability);
+        for (int j = 0; j < m->numberOfLanes; ++j) {
+            fprintf(file, "%d %d\n", m->roads[i].lanes[j].vehiclesLength, m->roads[i].lanes[j].vehiclesCapacity);
+            for (int k = 0; k < m->roads[i].lanes[j].vehiclesLength; ++k) {
+                fprintf(file,
+                    "%d %d\n",
+                    m->roads[i].lanes[j].vehiclesOnLane[k].id,
+                    m->roads[i].lanes[j].vehiclesOnLane[k].creationTimestamp);
+            }
+        }
+    }
+}
+
 void getVehiclesFromFile(struct Vehicle** vehicles, FILE* file, const int vehicleLength, const int vehicleCapacity) {
     char buffer[100];
     *vehicles = (struct Vehicle*)calloc(vehicleCapacity, sizeof(struct Vehicle));
@@ -65,12 +87,13 @@ void getConstCrossroadDataFromFile(FILE* file, int* trafficLightCooldown, int* l
     *laneNumber = (int)strtol(strtok(nullptr, " "), nullptr, 10);
 }
 
-void getChangingCrossroadDataFromFile(FILE* file, int* timestamp, bool* isGreenLight, int* carCounter) {
+void getChangingCrossroadDataFromFile(FILE* file, int* timestamp, bool* isGreenLight, int* carCounter, int* currentCarId) {
     char buffer[30];
     fgets(buffer, sizeof buffer, file);
 
     *timestamp = (int)strtol(strtok(buffer, " "), nullptr, 10);
     *isGreenLight = (bool)strtol(strtok(nullptr, " "), nullptr, 10);
     *carCounter = (int)strtol(strtok(nullptr, " "), nullptr, 10);
+    *currentCarId = (int)strtol(strtok(nullptr, " "), nullptr, 10);
 }
 

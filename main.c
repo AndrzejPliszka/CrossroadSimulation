@@ -4,6 +4,7 @@
 
 #include "crossroadTypes.h"
 #include "displayManager.h"
+#include "fileManagement.h"
 #include "simulationLogic.h"
 
 int main(void) {
@@ -35,6 +36,9 @@ int main(void) {
         displaySimulation(&manager);
     }
 
+    FILE* file = fopen("../file.txt", "w");
+    saveDataToFile(file, &manager);
+    fclose(file);
     displaySummary(&manager);
 
     return 0;
