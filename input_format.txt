@@ -1,0 +1,9 @@
+//CROSSROAD DATA
+[(int) Traffic Light Cooldown] [(int) Current Timestamp] [(1/0) Is Horizontal Light Green] [(int) Car ID of last car]
+[(int) How Many Cars passed through crossroad] [(double) What is average waiting time in turns]
+//ROAD DATA (Needs to be repeated 4 times, for north, east, south and west roads)
+[(int) Lane amount] [(double) Probability that car spawns on Lane] [(int) How many cars have passed through lane]
+//LANE DATA (Needs to be repeated [(int) Lane amount] times
+[(int) How many vehicles are currently on lane] [(int) Maximum number of vehicles that was on the lane]
+//VEHICLE DATA (Needs to be repeated [(int) How many vehicles are currently on lane] times
+[(int) Vehicle ID] [(int) Vehicle Creation Timestamp]

@@ -38,7 +38,7 @@ void displaySimulation(const struct CrossroadManager* m) {
     printf("Crossroad state:\n");
     for (int i = 0; i < maxDirections; ++i) {
         printRoadInfo(i, m);
-        for (int j = 0; j < m->numberOfLanes; ++j) {
+        for (int j = 0; j < m->roads[i].numberOfLanes; ++j) {
             printf("\t%d%s lane: %d cars [",
                 j + 1,
                 getNumberEndString(j+1),
@@ -86,7 +86,7 @@ void displaySummary(const struct CrossroadManager *m) {
     for (int i = 0; i < maxDirections; ++i) {
         printf("Road: %s (%d cars passed)\n", getStringFromDirection(i), m->roads[i].roadCarCounter);
 
-        for (int j = 0; j < m->numberOfLanes; ++j) {
+        for (int j = 0; j < m->roads[i].numberOfLanes; ++j) {
             printf("%d%s road had %d car(s). Longest queue was %d.\n",
                 j+1,
                 getNumberEndString(j+1),

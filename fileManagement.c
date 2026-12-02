@@ -5,7 +5,7 @@
 #include "fileManagement.h"
 
 void saveDataToFile(FILE* file, const struct CrossroadManager* m) {
-    fprintf(file, "%d %d\n", m->trafficLightChangeCooldown, m->numberOfLanes);
+    fprintf(file, "%d %d\n", m->trafficLightChangeCooldown, 67);
     fprintf(file, "%d %d %d %d\n",
         m->currentTimestamp,
         m->isHorizontalLightGreen,
@@ -14,7 +14,7 @@ void saveDataToFile(FILE* file, const struct CrossroadManager* m) {
 
     for (int i = 0; i < maxDirections; ++i) {
         fprintf(file, "%f\n", m->roads[i].carSpawnProbability);
-        for (int j = 0; j < m->numberOfLanes; ++j) {
+        for (int j = 0; j < m->roads[i].numberOfLanes; ++j) {
             fprintf(file, "%d %d\n", m->roads[i].lanes[j].vehiclesLength, m->roads[i].lanes[j].vehiclesCapacity);
             for (int k = 0; k < m->roads[i].lanes[j].vehiclesLength; ++k) {
                 fprintf(file,
@@ -63,37 +63,41 @@ void getLanesFromFile(struct Lane** lanes, FILE* file, const int laneAmount) {
     }
 }
 
-struct Road getRoadFromFile(FILE* file, const int laneAmount, const enum Direction direction) {
+struct Road getRoadFromFile(FILE* file, const enum Direction direction) {
     char buffer[50];
     fgets(buffer, sizeof buffer, file);
 
-    const double probability = strtod(strtok(buffer, " "), nullptr);
+    const int laneAmount = (int)strtol(strtok(buffer, " "), nullptr, 10);
+    const double probability = strtod(strtok(nullptr, " "), nullptr);
+    const int carPassedAmount = (int)strtol(strtok(nullptr, " "), nullptr, 10);
 
     struct Lane* lanes = nullptr;
     getLanesFromFile(&lanes, file, laneAmount);
 
     return (struct Road){
         .direction = direction,
+        .numberOfLanes = laneAmount,
         .carSpawnProbability = probability,
+        .roadCarCounter = carPassedAmount,
         .lanes = lanes,
     };
 }
 
-void getConstCrossroadDataFromFile(FILE* file, int* trafficLightCooldown, int* laneNumber) {
+void getCrossroadStatistics(FILE* file, struct CrossroadStatistics* statistics) {
+    char buffer[30];
+    fgets(buffer, sizeof buffer, file);
+
+    statistics->carCounter = (int)strtol(strtok(buffer, " "), nullptr, 10);
+    statistics->averageWaitingTime = strtof(strtok(nullptr, " "), nullptr);
+}
+
+void getCrossroadData(FILE* file, int* trafficLightCooldown, int* timestamp, bool* isGreenLight, int* currentCarId) {
     char buffer[30];
     fgets(buffer, sizeof buffer, file);
 
     *trafficLightCooldown = (int)strtol(strtok(buffer, " "), nullptr, 10);
-    *laneNumber = (int)strtol(strtok(nullptr, " "), nullptr, 10);
-}
-
-void getChangingCrossroadDataFromFile(FILE* file, int* timestamp, bool* isGreenLight, int* carCounter, int* currentCarId) {
-    char buffer[30];
-    fgets(buffer, sizeof buffer, file);
-
-    *timestamp = (int)strtol(strtok(buffer, " "), nullptr, 10);
+    *timestamp = (int)strtol(strtok(nullptr, " "), nullptr, 10);
     *isGreenLight = (bool)strtol(strtok(nullptr, " "), nullptr, 10);
-    *carCounter = (int)strtol(strtok(nullptr, " "), nullptr, 10);
     *currentCarId = (int)strtol(strtok(nullptr, " "), nullptr, 10);
 }
 

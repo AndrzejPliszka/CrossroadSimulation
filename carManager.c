@@ -54,30 +54,30 @@ struct Vehicle deleteNthCarFromLane(struct Lane* lane, const int n) {
     return deletedVehicle;
 }
 
-void deleteCarFromLane(struct CrossroadManager* m, const int laneId, const enum Direction laneDirection) {
-    if (m->roads[laneDirection].lanes[laneId].vehiclesLength > 0) {
-        const struct Vehicle deletedCar = deleteNthCarFromLane(&m->roads[laneDirection].lanes[laneId], 0);
-        updateCrossroadStatisticsOnCarDeletion(&deletedCar, &m->statistics, m->currentTimestamp);
-        ++m->roads[laneDirection].roadCarCounter;
+void deleteCarsFromRoad(struct CrossroadManager* m, const enum Direction laneDirection) {
+    for (int i = 0; i < m->roads[laneDirection].numberOfLanes; ++i) {
+        if (m->roads[laneDirection].lanes[i].vehiclesLength > 0) {
+            const struct Vehicle deletedCar = deleteNthCarFromLane(&m->roads[laneDirection].lanes[i], 0);
+            updateCrossroadStatisticsOnCarDeletion(&deletedCar, &m->statistics, m->currentTimestamp);
+            ++m->roads[laneDirection].roadCarCounter;
+        }
     }
 }
 
-void deleteCarsFromLanes(struct CrossroadManager* m) {
-    for (int i = 0; i < m->numberOfLanes; ++i) {
-        if (m->isHorizontalLightGreen) {
-            deleteCarFromLane(m, i, north);
-            deleteCarFromLane(m, i, south);
-        }
-        else {
-            deleteCarFromLane(m, i, east);
-            deleteCarFromLane(m, i, west);
-        }
+void deleteDrivenCars(struct CrossroadManager* m) {
+    if (m->isHorizontalLightGreen) {
+        deleteCarsFromRoad(m, north);
+        deleteCarsFromRoad(m, south);
+    }
+    else {
+        deleteCarsFromRoad(m, east);
+        deleteCarsFromRoad(m, west);
     }
 }
 
 void moveCarsToAvailableLanes(const struct CrossroadManager* m) {
     for (int i = 0; i < maxDirections; ++i) {
-        for (int j = 0; j < m->numberOfLanes; ++j) {
+        for (int j = 0; j < m->roads[i].numberOfLanes; ++j) {
             if (j > 0) {
                 const int currentLaneLength = m->roads[i].lanes[j].vehiclesLength;
                 const int leftLaneLength = m->roads[i].lanes[j-1].vehiclesLength;
@@ -90,7 +90,7 @@ void moveCarsToAvailableLanes(const struct CrossroadManager* m) {
                 }
             }
 
-            if (j < m->numberOfLanes - 1) {
+            if (j < m->roads[i].numberOfLanes - 1) {
                 const int currentLaneLength = m->roads[i].lanes[j].vehiclesLength;
                 const int rightLaneLength = m->roads[i].lanes[j+1].vehiclesLength;
                 const int carDifference = currentLaneLength - rightLaneLength;
@@ -107,7 +107,7 @@ void moveCarsToAvailableLanes(const struct CrossroadManager* m) {
 
 void spawnNewCars(struct CrossroadManager* m) {
     for (int i = 0; i < maxDirections; ++i) {
-        for (int j = 0; j < m->numberOfLanes; ++j) {
+        for (int j = 0; j < m->roads[i].numberOfLanes; ++j) {
             const double randomNum = (double)rand()/(double)RAND_MAX;
             if (randomNum <= m->roads[i].carSpawnProbability) {
                 const auto car = (struct Vehicle){
@@ -122,9 +122,8 @@ void spawnNewCars(struct CrossroadManager* m) {
 }
 
 void simulateCarMovement(struct CrossroadManager* m) {
-    deleteCarsFromLanes(m);
-    if (m->numberOfLanes > 1)
-        moveCarsToAvailableLanes(m);
+    deleteDrivenCars(m);
+    moveCarsToAvailableLanes(m);
 }
 
 
