@@ -16,8 +16,8 @@ void initializeRoadsWithoutFile(struct Road roads[maxDirections], const int lane
             lanes[j] = (struct Lane){
                 .id = j,
                 .vehiclesLength = 0,
-                .vehiclesCapacity = 1,
-                .vehiclesOnLane = (struct Vehicle*)malloc(sizeof(struct Vehicle)),
+                .vehiclesCapacity = 0,
+                .vehiclesOnLane = nullptr,
             };
         }
 
@@ -69,12 +69,28 @@ struct CrossroadManager initializeCrossroadManager(char filePath[]) {
         .isHorizontalLightGreen = isHorizontalLightGreen,
         .roads = {roads[0], roads[1], roads[2], roads[3]},
 
-        .carCounter = carCounter,
+        .statistics = (struct CrossroadStatistics){carCounter, 0},
         .currentCarId = currentCarId,
 
         .trafficLightChangeCooldown = trafficLightChange,
         .numberOfLanes = amountOfLanes
     };
+}
+
+void updateAverageWaitingTimeAccordingToCarsOnCrossroad(struct CrossroadManager* m) {
+    int totalCarsLeftOnCrossroad = 0;
+    for (int i = 0; i < maxDirections; ++i) {
+        for (int j = 0; j < m->numberOfLanes; ++j) {
+            for (int k = 0; k < m->roads[i].lanes[j].vehiclesLength; ++k) {
+                updateCrossroadStatisticsOnCarDeletion(
+                    &m->roads[i].lanes[j].vehiclesOnLane[k],
+                    &m->statistics,
+                    m->currentTimestamp);
+                ++totalCarsLeftOnCrossroad;
+            }
+        }
+    }
+    m->statistics.carCounter -= totalCarsLeftOnCrossroad;
 }
 
 void updateTrafficLights(struct CrossroadManager* m) {

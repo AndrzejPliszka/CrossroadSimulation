@@ -9,7 +9,7 @@ void saveDataToFile(FILE* file, const struct CrossroadManager* m) {
     fprintf(file, "%d %d %d %d\n",
         m->currentTimestamp,
         m->isHorizontalLightGreen,
-        m->carCounter,
+        m->statistics.carCounter,
         m->currentCarId);
 
     for (int i = 0; i < maxDirections; ++i) {

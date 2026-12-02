@@ -36,6 +36,8 @@ int main(void) {
         displaySimulation(&manager);
     }
 
+    updateAverageWaitingTimeAccordingToCarsOnCrossroad(&manager);
+
     FILE* file = fopen("../file.txt", "w");
     saveDataToFile(file, &manager);
     fclose(file);

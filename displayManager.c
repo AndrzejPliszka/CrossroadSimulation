@@ -31,6 +31,9 @@ void printRoadInfo(const enum Direction direction, const struct CrossroadManager
 void displaySimulation(const struct CrossroadManager* m) {
     printf("********************************\n");
     printf("Current timestamp: %d\n", m->currentTimestamp);
+    printf("Car Counter: %d\n", m->statistics.carCounter);
+    printf("Avg Waiting Time: %f\n", m->statistics.averageWaitingTime);
+
 
     printf("Crossroad state:\n");
     for (int i = 0; i < maxDirections; ++i) {
@@ -77,14 +80,18 @@ m->isHorizontalLightGreen ? '+' : '0');*/
 }
 
 void displaySummary(const struct CrossroadManager *m) {
-    printf("Total amount of cars driven through crossroad: %d\n", m->carCounter);
+    printf("Total amount of cars driven through crossroad: %d\n", m->statistics.carCounter);
+    printf("Average waiting time: %f\n", m->statistics.averageWaitingTime);
+
     for (int i = 0; i < maxDirections; ++i) {
+        printf("Road: %s (%d cars passed)\n", getStringFromDirection(i), m->roads[i].roadCarCounter);
+
         for (int j = 0; j < m->numberOfLanes; ++j) {
-            printf("%d%s %s road had %d car(s)\n",
+            printf("%d%s road had %d car(s). Longest queue was %d.\n",
                 j+1,
                 getNumberEndString(j+1),
-                getStringFromDirection(i),
-                m->roads[i].lanes[j].vehiclesLength);
+                m->roads[i].lanes[j].vehiclesLength,
+                m->roads[i].lanes[j].vehiclesCapacity);
         }
     }
 }

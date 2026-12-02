@@ -31,15 +31,20 @@ struct Road {
     enum Direction direction;
     double carSpawnProbability;
     struct Lane* lanes;
+    int roadCarCounter;
+};
+
+struct CrossroadStatistics {
+    int carCounter;
+    double averageWaitingTime;
 };
 
 struct CrossroadManager {
     int currentTimestamp;
     bool isHorizontalLightGreen;
-    struct Road roads[4];
-
-    int carCounter;
     int currentCarId;
+    struct Road roads[4];
+    struct CrossroadStatistics statistics;
 
     const int trafficLightChangeCooldown;
     const int numberOfLanes;

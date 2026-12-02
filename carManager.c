@@ -27,7 +27,19 @@ void addSpecificCarToLane(struct Lane* lane, const struct Vehicle* car) {
     ++currentVehicleId;
 }*/
 
-struct Vehicle deleteNthCarFromLane(struct Lane* lane, int* vehiclesCounter, const int n) {
+int getCarWaitingTime(const struct Vehicle* car, const int currentTimestamp) {
+    return currentTimestamp - car->creationTimestamp;
+}
+
+void updateCrossroadStatisticsOnCarDeletion(const struct Vehicle* car, struct CrossroadStatistics* stats, const int timestamp) {
+    if (stats != nullptr) {//if n == 0, it means that car has driven through crossroad
+        const double newSum = stats->averageWaitingTime * stats->carCounter + getCarWaitingTime(car, timestamp);
+        stats->averageWaitingTime = newSum / (stats->carCounter + 1);
+        ++(stats->carCounter);
+    }
+}
+
+struct Vehicle deleteNthCarFromLane(struct Lane* lane, const int n) {
     if (n < 0 || lane->vehiclesLength <= n) {
         fprintf(stderr, "INVALID n VALUE!! returning wrong object!!!");
         return (struct Vehicle){-1, -1};
@@ -39,25 +51,26 @@ struct Vehicle deleteNthCarFromLane(struct Lane* lane, int* vehiclesCounter, con
         lane->vehiclesOnLane[i] = lane->vehiclesOnLane[i+1];
     }
     --lane->vehiclesLength;
-    if (vehiclesCounter != nullptr && n == 0) //if n == 0, it means that car has driven through crossroad
-        ++(*vehiclesCounter);
-
     return deletedVehicle;
+}
+
+void deleteCarFromLane(struct CrossroadManager* m, const int laneId, const enum Direction laneDirection) {
+    if (m->roads[laneDirection].lanes[laneId].vehiclesLength > 0) {
+        const struct Vehicle deletedCar = deleteNthCarFromLane(&m->roads[laneDirection].lanes[laneId], 0);
+        updateCrossroadStatisticsOnCarDeletion(&deletedCar, &m->statistics, m->currentTimestamp);
+        ++m->roads[laneDirection].roadCarCounter;
+    }
 }
 
 void deleteCarsFromLanes(struct CrossroadManager* m) {
     for (int i = 0; i < m->numberOfLanes; ++i) {
         if (m->isHorizontalLightGreen) {
-            if (m->roads[north].lanes[i].vehiclesLength > 0)
-                deleteNthCarFromLane(&m->roads[north].lanes[i], &m->carCounter, 0);
-            if (m->roads[south].lanes[i].vehiclesLength > 0)
-                deleteNthCarFromLane(&m->roads[south].lanes[i], &m->carCounter, 0);
+            deleteCarFromLane(m, i, north);
+            deleteCarFromLane(m, i, south);
         }
         else {
-            if (m->roads[west].lanes[i].vehiclesLength > 0)
-                deleteNthCarFromLane(&m->roads[west].lanes[i], &m->carCounter, 0);
-            if (m->roads[east].lanes[i].vehiclesLength > 0)
-                deleteNthCarFromLane(&m->roads[east].lanes[i], &m->carCounter, 0);
+            deleteCarFromLane(m, i, east);
+            deleteCarFromLane(m, i, west);
         }
     }
 }
@@ -72,7 +85,6 @@ void moveCarsToAvailableLanes(const struct CrossroadManager* m) {
                 if (carDifference >= 2) {
                     struct Vehicle movedCar = deleteNthCarFromLane(
                         &m->roads[i].lanes[j],
-                        nullptr,
                         leftLaneLength +1);
                     addSpecificCarToLane(&m->roads[i].lanes[j-1], &movedCar);
                 }
@@ -85,7 +97,6 @@ void moveCarsToAvailableLanes(const struct CrossroadManager* m) {
                 if (carDifference >= 2) {
                     struct Vehicle movedCar = deleteNthCarFromLane(
                         &m->roads[i].lanes[j],
-                        nullptr,
                         rightLaneLength +1);
                     addSpecificCarToLane(&m->roads[i].lanes[j+1], &movedCar);
                 }
@@ -98,8 +109,6 @@ void spawnNewCars(struct CrossroadManager* m) {
     for (int i = 0; i < maxDirections; ++i) {
         for (int j = 0; j < m->numberOfLanes; ++j) {
             const double randomNum = (double)rand()/(double)RAND_MAX;
-
-            printf("%f", randomNum);
             if (randomNum <= m->roads[i].carSpawnProbability) {
                 const auto car = (struct Vehicle){
                     .id = m->currentCarId,
