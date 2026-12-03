@@ -5,15 +5,22 @@
 #include "fileManagement.h"
 
 void saveDataToFile(FILE* file, const struct CrossroadManager* m) {
-    fprintf(file, "%d %d\n", m->trafficLightChangeCooldown, 67);
     fprintf(file, "%d %d %d %d\n",
+        m->trafficLightChangeCooldown,
         m->currentTimestamp,
         m->isHorizontalLightGreen,
-        m->statistics.carCounter,
         m->currentCarId);
 
+    fprintf(file, "%d %f\n",
+        m->statistics.carCounter,
+        m->statistics.averageWaitingTime);
+
     for (int i = 0; i < maxDirections; ++i) {
-        fprintf(file, "%f\n", m->roads[i].carSpawnProbability);
+        fprintf(file, "%d %f %d\n",
+            m->roads[i].numberOfLanes,
+            m->roads[i].carSpawnProbability,
+            m->roads[i].roadCarCounter);
+
         for (int j = 0; j < m->roads[i].numberOfLanes; ++j) {
             fprintf(file, "%d %d\n", m->roads[i].lanes[j].vehiclesLength, m->roads[i].lanes[j].vehiclesCapacity);
             for (int k = 0; k < m->roads[i].lanes[j].vehiclesLength; ++k) {
