@@ -7,7 +7,41 @@
 #include "fileManagement.h"
 #include "simulationLogic.h"
 
+#include "ncurses.h"
+
 int main(void) {
+    setupMenu();
+    srand(getSeedFromUser());
+
+    char filePath[100];
+    bool didFileExtractionSucceed = getFilePathFromUser(filePath,
+        "Enter file name of saved scenario (if you don't have one, leave blank)\n");
+
+    struct CrossroadManager manager =
+        initializeCrossroadManager(didFileExtractionSucceed ? filePath : nullptr);
+
+    displaySimulation(&manager);
+    while (getch() != '\n'){
+        runTickOfSimulation(&manager);
+        displaySimulation(&manager);
+    }
+    updateAverageWaitingTimeAccordingToCarsOnCrossroad(&manager);
+
+
+    clear();
+    didFileExtractionSucceed = getFilePathFromUser(filePath,
+        "Enter file name of saved scenario (if you don't want to save it, leave blank)");
+
+    if (didFileExtractionSucceed) {
+        FILE* file = fopen(filePath, "w");
+        saveDataToFile(file, &manager);
+        fclose(file);
+    }
+    displaySummary(&manager);
+
+    getch();
+    endwin();
+    /*
     char input[100] = {};
     printf("Welcome to crossroad simulation!\n");
 
@@ -42,6 +76,6 @@ int main(void) {
     saveDataToFile(file, &manager);
     fclose(file);
     displaySummary(&manager);
-
+    */
     return 0;
 }
