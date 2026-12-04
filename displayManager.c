@@ -1,13 +1,14 @@
 #include "stdio.h"
 #include "errno.h"
 #include "stdlib.h"
+#include "time.h"
+#include "string.h"
 
 #include "displayManager.h"
 
-#include <time.h>
-
 #include "crossroadTypes.h"
 #include "formatting.h"
+#include "fileManagement.h"
 
 #include "curses.h"
 
@@ -67,7 +68,7 @@ unsigned int getSeedFromUser() {
     return seed;
 }
 
-bool getFilePathFromUser(char* path, const char* messageToUser) {
+bool getStringFromUser(char* path, const char* messageToUser) {
     char buffer[100] = {};
     echo();
 
@@ -92,6 +93,55 @@ bool getFilePathFromUser(char* path, const char* messageToUser) {
         printw("There was error with your input, try again!\n");
         refresh();
     }
+}
+
+void displaySavingMenu(const struct CrossroadManager* m) {
+    clear();
+    char filePath[100];
+    const bool didFileExtractionSucceed = getStringFromUser(filePath,
+        "Enter file name of saved scenario (if you don't want to save it, leave blank)");
+    if (didFileExtractionSucceed) {
+        FILE* file = fopen(filePath, "w");
+        saveDataToFile(file, m);
+        fclose(file);
+    }
+}
+
+FILE* getFileFromUser() {
+    char buffer[100];
+    const bool didSucceed = getStringFromUser(buffer,
+        "Enter file name of saved scenario (if you don't have one, leave blank)\n");
+    if (didSucceed) {
+        return fopen(buffer, "r");
+    }
+
+    return nullptr;
+}
+
+struct DataFromUser getInfoFromUser() {
+    char buffer[100] = {};
+
+    getStringFromUser(buffer, "Please enter traffic light cooldown");
+    const int trafficLightCooldown = (int)strtol(buffer, nullptr, 10);
+
+    struct RoadUserData roadData[4];
+
+    for (int i = 0; i < maxDirections; ++i) {
+        char tmpBuffer[256];
+        snprintf(tmpBuffer, 256, "Please enter lane amount and probability "
+                                 "of spawning new car for cars on %s road. (separated by space) \n",
+                                 getStringFromDirection(i));
+
+        getStringFromUser(buffer, tmpBuffer);
+        roadData[i] = (struct RoadUserData){
+            .numberOfLanes = (int)strtol(strtok(buffer, " "), nullptr, 10),
+            .carSpawnProbability = strtof(strtok(nullptr, " "), nullptr),
+        };
+    }
+    return (struct DataFromUser){
+        .trafficLightChange = trafficLightCooldown,
+        .roadData = {roadData[0], roadData[1], roadData[2], roadData[3]},
+    };
 }
 
 void printRoadInfo(const enum Direction direction, const struct CrossroadManager* m) {

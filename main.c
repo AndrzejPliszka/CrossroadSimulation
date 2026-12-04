@@ -13,30 +13,34 @@ int main(void) {
     setupMenu();
     srand(getSeedFromUser());
 
-    char filePath[100];
-    bool didFileExtractionSucceed = getFilePathFromUser(filePath,
-        "Enter file name of saved scenario (if you don't have one, leave blank)\n");
+    FILE* f = getFileFromUser();
 
-    struct CrossroadManager manager =
-        initializeCrossroadManager(didFileExtractionSucceed ? filePath : nullptr);
+    struct DataFromUser userData;
+    if (f == nullptr)
+        userData = getInfoFromUser();
 
+    struct CrossroadManager manager = initializeCrossroadManager(f, f == nullptr ? &userData : nullptr);
+    bool automatic = false;
     displaySimulation(&manager);
-    while (getch() != '\n'){
+
+    while (true){
+        const char ch = getch();
         runTickOfSimulation(&manager);
+
         displaySimulation(&manager);
+
+        if (ch == 'a' && !automatic) {
+            timeout(500);
+            automatic = true;
+        } else if (ch == 'a' && automatic) {
+            timeout(-1);
+            automatic = false;
+        } else if (ch == 'q')
+            break;
     }
     updateAverageWaitingTimeAccordingToCarsOnCrossroad(&manager);
 
-
-    clear();
-    didFileExtractionSucceed = getFilePathFromUser(filePath,
-        "Enter file name of saved scenario (if you don't want to save it, leave blank)");
-
-    if (didFileExtractionSucceed) {
-        FILE* file = fopen(filePath, "w");
-        saveDataToFile(file, &manager);
-        fclose(file);
-    }
+    displaySavingMenu(&manager);
     displaySummary(&manager);
 
     getch();

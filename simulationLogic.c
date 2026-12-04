@@ -5,12 +5,13 @@
 
 #include "crossroadTypes.h"
 #include "carManager.h"
+#include "displayManager.h"
 #include "fileManagement.h"
 
 
-void initializeRoadsWithoutFile(struct Road roads[maxDirections]) {
+void initializeRoadsWithoutFile(struct Road roads[maxDirections], const struct DataFromUser* userTypedData) {
     for (int i = 0; i < maxDirections; ++i) {
-        const int laneAmount = i + 1;
+        const int laneAmount = userTypedData == nullptr ? (i + 1) : userTypedData->roadData[i].numberOfLanes;
         const auto lanes = (struct Lane*)calloc(laneAmount, sizeof(struct Lane));
 
         for (int j = 0; j < laneAmount; ++j) {
@@ -24,7 +25,7 @@ void initializeRoadsWithoutFile(struct Road roads[maxDirections]) {
 
         roads[i].direction = i;
         roads[i].numberOfLanes = laneAmount;
-        roads[i].carSpawnProbability = 0.3;
+        roads[i].carSpawnProbability = userTypedData == nullptr ? 0.3 : userTypedData->roadData[i].carSpawnProbability;
         roads[i].lanes = lanes;
     }
 }
@@ -38,20 +39,16 @@ void freeAllMemory(const struct CrossroadManager* m) {
     }
 }
 
-struct CrossroadManager initializeCrossroadManager(char filePath[]) {
+struct CrossroadManager initializeCrossroadManager(FILE* f, const struct DataFromUser* userTypedData) {
     int timestamp = 0;
     bool isHorizontalLightGreen = true;
     int currentCarId = 0;
-    int trafficLightChange = 5;
+    int trafficLightChange = userTypedData == nullptr ? 5 : userTypedData->trafficLightChange;
 
     struct CrossroadStatistics stats = {};
     struct Road roads[maxDirections] = {};
-    if (filePath != nullptr) {
-        FILE *f = fopen(filePath, "r");
-        if (f == nullptr) {
-            perror("YOU TRIED TO OPEN FILE THAT DOESN'T EXIST!\nInitializing default crossroad instead\n");
-            return initializeCrossroadManager(nullptr);
-        }
+
+    if (f != nullptr) {
         getCrossroadData(f, &trafficLightChange, &timestamp, &isHorizontalLightGreen, &currentCarId);
         getCrossroadStatistics(f, &stats);
 
@@ -60,7 +57,7 @@ struct CrossroadManager initializeCrossroadManager(char filePath[]) {
         }
         fclose(f);
     } else {
-        initializeRoadsWithoutFile(roads);
+        initializeRoadsWithoutFile(roads, userTypedData);
     }
 
     return (struct CrossroadManager){

@@ -2,10 +2,11 @@
 #define CROSSROADSIMULATION_SIMULATIONLOGIC_H
 
 #include "crossroadTypes.h"
+#include "displayManager.h"
 
-void initializeRoadsWithoutFile(struct Road roads[maxDirections]);
+void initializeRoadsWithoutFile(struct Road roads[maxDirections], const struct DataFromUser* userTypedData);
 void updateAverageWaitingTimeAccordingToCarsOnCrossroad(struct CrossroadManager* m);
-struct CrossroadManager initializeCrossroadManager(char filePath[]);
+struct CrossroadManager initializeCrossroadManager(FILE* f, const struct DataFromUser* userTypedData);
 void freeAllMemory(const struct CrossroadManager* m);
 void updateTrafficLights(struct CrossroadManager* m);
 void runTickOfSimulation(struct CrossroadManager* m);
