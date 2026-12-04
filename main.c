@@ -1,10 +1,8 @@
 #include <stdlib.h>
 #include <stdio.h>
-#include <string.h>
 
 #include "crossroadTypes.h"
 #include "displayManager.h"
-#include "fileManagement.h"
 #include "simulationLogic.h"
 
 #include "ncurses.h"
@@ -20,6 +18,8 @@ int main(void) {
         userData = getInfoFromUser();
 
     struct CrossroadManager manager = initializeCrossroadManager(f, f == nullptr ? &userData : nullptr);
+    manager.passedVehicles = calloc(manager.numberOfPassedVehicles, sizeof (struct  PassedVehicle));
+
     bool automatic = false;
     displaySimulation(&manager);
 

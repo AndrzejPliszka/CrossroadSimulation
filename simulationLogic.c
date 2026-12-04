@@ -13,12 +13,20 @@ void initializeRoadsWithoutFile(struct Road roads[maxDirections], const struct D
     for (int i = 0; i < maxDirections; ++i) {
         const int laneAmount = userTypedData == nullptr ? (i + 1) : userTypedData->roadData[i].numberOfLanes;
         const auto lanes = (struct Lane*)calloc(laneAmount, sizeof(struct Lane));
+        const enum Direction dir = i;
 
         for (int j = 0; j < laneAmount; ++j) {
+            enum RelativeDirection relativeDirection = forward;
+            if (j < laneAmount / 3)
+                relativeDirection = (dir == south || dir == west) ? left : right;
+            else if (j >= laneAmount - laneAmount/3)
+                relativeDirection = (dir == south || dir == west) ? right : left;
+
             lanes[j] = (struct Lane){
                 .id = j,
                 .vehiclesLength = 0,
                 .vehiclesCapacity = 0,
+                .direction = relativeDirection,
                 .vehiclesOnLane = nullptr,
             };
         }
@@ -60,9 +68,15 @@ struct CrossroadManager initializeCrossroadManager(FILE* f, const struct DataFro
         initializeRoadsWithoutFile(roads, userTypedData);
     }
 
+    int maxNumberOfPassedVehicles = 0;
+    for (int i = 0; i < maxDirections; ++i)
+        maxNumberOfPassedVehicles += roads[i].numberOfLanes;
+
     return (struct CrossroadManager){
         .roads = {roads[0], roads[1], roads[2], roads[3]},
         .statistics = stats,
+        .numberOfPassedVehicles = maxNumberOfPassedVehicles,
+        .passedVehicles = nullptr,
 
         .currentTimestamp = timestamp,
         .isHorizontalLightGreen = isHorizontalLightGreen,

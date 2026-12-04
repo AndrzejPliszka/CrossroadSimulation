@@ -24,6 +24,7 @@ struct Lane {
     int id;
     int vehiclesLength;
     int vehiclesCapacity;
+    enum RelativeDirection direction;
     struct Vehicle* vehiclesOnLane;
 };
 
@@ -45,6 +46,9 @@ struct CrossroadManager {
     struct Road roads[4];
     struct CrossroadStatistics statistics;
 
+    struct PassedVehicle* passedVehicles;
+    int numberOfPassedVehicles;
+
     int currentTimestamp;
     bool isHorizontalLightGreen;
     int currentCarId;
@@ -52,5 +56,11 @@ struct CrossroadManager {
     const int trafficLightChangeCooldown;
 };
 
+struct PassedVehicle {
+    enum Direction direction;
+    int laneId;
+    enum RelativeDirection relativeDirection;
+    struct Vehicle vehicle;
+};
 
 #endif //CROSSROADSIMULATION_CROSSROADTYPES_H

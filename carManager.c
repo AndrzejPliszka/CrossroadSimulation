@@ -54,24 +54,88 @@ struct Vehicle deleteNthCarFromLane(struct Lane* lane, const int n) {
     return deletedVehicle;
 }
 
-void deleteCarsFromRoad(struct CrossroadManager* m, const enum Direction laneDirection) {
-    for (int i = 0; i < m->roads[laneDirection].numberOfLanes; ++i) {
-        if (m->roads[laneDirection].lanes[i].vehiclesLength > 0) {
-            const struct Vehicle deletedCar = deleteNthCarFromLane(&m->roads[laneDirection].lanes[i], 0);
+enum Direction getDirectionGivenRelative(const enum Direction direction, const enum RelativeDirection relativeDirection) {
+    switch (direction) {
+        case west:
+            switch (relativeDirection) {
+                case left: return north;
+                case forward: return east;
+                case right: return south;
+            }
+        case east:
+            switch (relativeDirection) {
+                case right: return north;
+                case forward: return west;
+                case left: return south;
+            }
+        case north:
+            switch (relativeDirection) {
+                case right: return west;
+                case forward: return south;
+                case left: return east;
+            }
+        case south:
+            switch (relativeDirection) {
+                case left: return west;
+                case forward: return north;
+                case right: return east;
+            }
+        default:
+            perror("CRITICAL ERROR");
+            return north;
+    }
+}
+
+void deleteCarsFromRoad(struct CrossroadManager* m, const enum Direction roadDir, const enum VehiclePriorities prio) {
+    for (int i = 0; i < m->roads[roadDir].numberOfLanes; ++i) {
+        if (m->roads[roadDir].lanes[i].vehiclesLength > 0) {
+            const enum RelativeDirection relativeDirection = m->roads[roadDir].lanes[i].direction;
+            if (prio == priorityPrivileged)
+                continue;
+            if (prio == priorityForwardRight && relativeDirection == left)
+                continue;
+            if (prio == priorityLeft && (relativeDirection == right || relativeDirection == forward))
+                continue;
+
+            if (relativeDirection == left) {
+                bool canSafelyDrive = true;
+                for (int j = 0; j < m->numberOfPassedVehicles; ++j) {
+                    enum Direction directionForward = getDirectionGivenRelative(roadDir, forward);
+                    if (m->passedVehicles[j].direction == getDirectionGivenRelative(roadDir, forward) &&
+                        (m->passedVehicles[j].relativeDirection == forward || (
+                            m->passedVehicles[j].relativeDirection == right
+                            && m->roads[getDirectionGivenRelative(roadDir, right)].numberOfLanes == 1)))
+                        canSafelyDrive = false;
+                }
+                if (!canSafelyDrive)
+                    continue;
+            }
+
+            const struct Vehicle deletedCar = deleteNthCarFromLane(&m->roads[roadDir].lanes[i], 0);
             updateCrossroadStatisticsOnCarDeletion(&deletedCar, &m->statistics, m->currentTimestamp);
-            ++m->roads[laneDirection].roadCarCounter;
+            ++m->roads[roadDir].roadCarCounter;
+            m->passedVehicles[m->numberOfPassedVehicles] = (struct PassedVehicle){
+                .direction = roadDir,
+                .laneId = i,
+                .relativeDirection = m->roads[roadDir].lanes[i].direction,
+                .vehicle = deletedCar
+            };
+            ++m->numberOfPassedVehicles;
         }
     }
 }
 
 void deleteDrivenCars(struct CrossroadManager* m) {
-    if (m->isHorizontalLightGreen) {
-        deleteCarsFromRoad(m, north);
-        deleteCarsFromRoad(m, south);
-    }
-    else {
-        deleteCarsFromRoad(m, east);
-        deleteCarsFromRoad(m, west);
+    m->numberOfPassedVehicles = 0;
+    for (int i = 0; i < maxVehiclePriorities; ++i) {
+        if (m->isHorizontalLightGreen) {
+            deleteCarsFromRoad(m, north, i);
+            deleteCarsFromRoad(m, south, i);
+        }
+        else {
+            deleteCarsFromRoad(m, east, i);
+            deleteCarsFromRoad(m, west, i);
+        }
     }
 }
 

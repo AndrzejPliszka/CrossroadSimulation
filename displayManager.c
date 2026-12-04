@@ -232,31 +232,60 @@ void displayTrafficLights(const struct CrossroadManager* m, const struct DataAbo
     mvaddch(d->crossroadHeight - borderSize - 2, borderSize + 1, '#');
     attroff(m->isHorizontalLightGreen ? COLOR_PAIR(redText) : COLOR_PAIR(greenText));
 }
+void displayLineOfCars(const int x, const int y, const enum Direction dir, const int len, const struct Vehicle* cars) {
+    switch (dir) {
+        case north:
+            for (int i = len-1; i >= 0; --i) {
+                mvaddch(y - i, x, '0' + cars[i].id % 10);
+            }
+            break;
+        case south:
+            for (int i = 0; i < len; ++i) {
+                mvaddch(y + i, x, '0' + cars[i].id % 10);
+            }
+            break;
+        case west:
+            for (int i = len-1; i >= 0; --i) {
+                mvaddch(y, x - i, '0' + cars[i].id % 10);
+            }
+            break;
+        case east:
+            for (int i = 0; i < len; ++i) {
+                mvaddch(y, x + i, '0' + cars[i].id % 10);
+            }
+            break;
+        default:
+    }
+}
 
-void displayCarLine(const int laneId, int carAmount, enum Direction roadDirection, const struct DataAboutDisplay* d) {
-    if (carAmount > laneSize)
-        carAmount = laneSize;
+void displayCarLine(const int laneId, int len, const enum Direction dir, const struct DataAboutDisplay* d, const struct Vehicle* cars) {
+    if (len > laneSize)
+        len = laneSize;
 
     int totalLaneOffset;
     int offset;
-    switch (roadDirection) {
+    switch (dir) {
         case south:
             totalLaneOffset = (d->northLaneAmount + laneId) * (1 + verticalLaneLength) + 1;
             offset = laneOffset + totalLaneOffset + verticalLaneLength / 2;
-            mvvline(d->crossroadHeight - laneOffset, offset, '#', carAmount);
+            displayLineOfCars(offset, d->crossroadHeight - laneOffset, dir, len, cars);
+            //mvvline(d->crossroadHeight - laneOffset, offset, '#', len);
             break;
         case north:
             totalLaneOffset = laneId * (1 + verticalLaneLength) + 1;
             offset = laneOffset + totalLaneOffset + verticalLaneLength / 2;
-            mvvline(laneOffset - carAmount, offset, '#', carAmount);
+            displayLineOfCars(offset, laneOffset - 1, dir, len, cars);
+            //mvvline(laneOffset - len, offset, '#', len);
             break;
         case east:
             offset = laneOffset + laneId * 2 + 1;
-            mvhline(offset, d->crossroadWidth - laneOffset, '#', carAmount);
+            displayLineOfCars(d->crossroadWidth - laneOffset, offset, dir, len, cars);
+            //mvhline(offset, d->crossroadWidth - laneOffset, '#', len);
             break;
         case west:
             offset = laneOffset + (d->eastLaneAmount + laneId) * 2 + 1;
-            mvhline(offset, laneOffset - carAmount, '#', carAmount);
+            displayLineOfCars(laneOffset - 1, offset, dir, len, cars);
+            //mvhline(offset, laneOffset - len, '#', len);
             break;
         default:
             break;
@@ -266,7 +295,7 @@ void displayCarLine(const int laneId, int carAmount, enum Direction roadDirectio
 void displayCars(const struct CrossroadManager* m, const struct DataAboutDisplay *d) {
     for (int i = 0; i < maxDirections; ++i) {
         for (int j = 0; j < m->roads[i].numberOfLanes; ++j) {
-            displayCarLine(j, m->roads[i].lanes[j].vehiclesLength, i, d);
+            displayCarLine(j, m->roads[i].lanes[j].vehiclesLength, i, d, m->roads[i].lanes[j].vehiclesOnLane);
         }
     }
     refresh();

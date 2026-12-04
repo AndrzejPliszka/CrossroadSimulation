@@ -31,7 +31,7 @@ FILE* getFileFromUser();
 void printRoadInfo(enum Direction direction, const struct CrossroadManager* m);
 void displayCrossroad(const struct CrossroadManager* m, const struct DataAboutDisplay* d);
 void displaySimulationInfo(const struct CrossroadManager* m, const struct DataAboutDisplay* d);
-void displayCarLine(int laneId, int carAmount, enum Direction roadDirection, const struct DataAboutDisplay* d);
+void displayCarLine(int laneId, int carAmount, enum Direction direction, const struct DataAboutDisplay* d, const struct Vehicle* cars);
 void displayCars(const struct CrossroadManager* m, const struct DataAboutDisplay *d);
 void displaySimulation(const struct CrossroadManager* m);
 void displaySavingMenu(const struct CrossroadManager* m);
