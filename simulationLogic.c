@@ -49,7 +49,7 @@ void freeAllMemory(const struct CrossroadManager* m) {
 
 struct CrossroadManager initializeCrossroadManager(FILE* f, const struct DataFromUser* userTypedData) {
     int timestamp = 0;
-    bool isHorizontalLightGreen = true;
+    bool isVerticalLightGreen = true;
     int currentCarId = 0;
     int trafficLightChange = userTypedData == nullptr ? 5 : userTypedData->trafficLightChange;
 
@@ -57,7 +57,7 @@ struct CrossroadManager initializeCrossroadManager(FILE* f, const struct DataFro
     struct Road roads[maxDirections] = {};
 
     if (f != nullptr) {
-        getCrossroadData(f, &trafficLightChange, &timestamp, &isHorizontalLightGreen, &currentCarId);
+        getCrossroadData(f, &trafficLightChange, &timestamp, &isVerticalLightGreen, &currentCarId);
         getCrossroadStatistics(f, &stats);
 
         for (int i = 0; i < maxDirections; ++i) {
@@ -79,8 +79,11 @@ struct CrossroadManager initializeCrossroadManager(FILE* f, const struct DataFro
         .passedVehicles = nullptr,
 
         .currentTimestamp = timestamp,
-        .isHorizontalLightGreen = isHorizontalLightGreen,
+        .isVerticalLightGreen = isVerticalLightGreen,
         .currentCarId = currentCarId,
+
+        .horizontalPrivilegedVehiclesCounter = 0,
+        .verticalPrivilegedVehiclesCounter = 0,
 
         .trafficLightChangeCooldown = trafficLightChange,
     };
@@ -103,9 +106,16 @@ void updateAverageWaitingTimeAccordingToCarsOnCrossroad(struct CrossroadManager*
 }
 
 void updateTrafficLights(struct CrossroadManager* m) {
-    if (m->currentTimestamp % m->trafficLightChangeCooldown == 0) {
-        m->isHorizontalLightGreen = !m->isHorizontalLightGreen;
+    if (m->currentTimestamp % (m->trafficLightChangeCooldown * 2) < m->trafficLightChangeCooldown) {
+        m->isVerticalLightGreen = false;
+    } else {
+        m->isVerticalLightGreen = true;
     }
+
+    if (m->horizontalPrivilegedVehiclesCounter > m->verticalPrivilegedVehiclesCounter)
+        m->isVerticalLightGreen = false;
+    if (m->horizontalPrivilegedVehiclesCounter < m->verticalPrivilegedVehiclesCounter)
+        m->isVerticalLightGreen = true;
 }
 
 void runTickOfSimulation(struct CrossroadManager* m) {

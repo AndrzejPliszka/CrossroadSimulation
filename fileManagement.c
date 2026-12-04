@@ -8,7 +8,7 @@ void saveDataToFile(FILE* file, const struct CrossroadManager* m) {
     fprintf(file, "%d %d %d %d\n",
         m->trafficLightChangeCooldown,
         m->currentTimestamp,
-        m->isHorizontalLightGreen,
+        m->isVerticalLightGreen,
         m->currentCarId);
 
     fprintf(file, "%d %f\n",
@@ -45,6 +45,7 @@ void getVehiclesFromFile(struct Vehicle** vehicles, FILE* file, const int vehicl
         (*vehicles)[i] = (struct Vehicle){
             .id = id,
             .creationTimestamp = creationTimestamp,
+            .isPrivileged = false,
         };
     }
 }

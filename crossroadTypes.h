@@ -18,6 +18,7 @@ enum RelativeDirection {
 struct Vehicle {
     int id;
     int creationTimestamp;
+    bool isPrivileged;
 };
 
 struct Lane {
@@ -49,8 +50,11 @@ struct CrossroadManager {
     struct PassedVehicle* passedVehicles;
     int numberOfPassedVehicles;
 
+    int horizontalPrivilegedVehiclesCounter;
+    int verticalPrivilegedVehiclesCounter;
+
     int currentTimestamp;
-    bool isHorizontalLightGreen;
+    bool isVerticalLightGreen;
     int currentCarId;
 
     const int trafficLightChangeCooldown;

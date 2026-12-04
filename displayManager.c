@@ -148,19 +148,19 @@ void printRoadInfo(const enum Direction direction, const struct CrossroadManager
     switch (direction) {
         case north:
             printf("North Road. Current light: ");
-            m->isHorizontalLightGreen ? printf("Green") : printf("Red");
+            m->isVerticalLightGreen ? printf("Green") : printf("Red");
             break;
         case south:
             printf("South Road. Current light: ");
-            m->isHorizontalLightGreen ? printf("Green") : printf("Red");
+            m->isVerticalLightGreen ? printf("Green") : printf("Red");
             break;
         case west:
             printf("West Road. Current light: ");
-            !m->isHorizontalLightGreen ? printf("Green") : printf("Red");
+            !m->isVerticalLightGreen ? printf("Green") : printf("Red");
             break;
         case east:
             printf("East Road. Current light: ");
-            !m->isHorizontalLightGreen ? printf("Green") : printf("Red");
+            !m->isVerticalLightGreen ? printf("Green") : printf("Red");
             break;
         default:
             printf("WRONG direction argument calling printRoadInfo()");
@@ -217,41 +217,49 @@ void displayTrafficLights(const struct CrossroadManager* m, const struct DataAbo
     mvaddch(borderSize, borderSize + 1, '|');
     mvaddch(d->crossroadHeight - borderSize - 1, d->crossroadWidth - borderSize - 2, '|');
 
-    attron(m->isHorizontalLightGreen ? COLOR_PAIR(greenText) : COLOR_PAIR(redText));
+    attron(m->isVerticalLightGreen ? COLOR_PAIR(greenText) : COLOR_PAIR(redText));
     mvaddch(borderSize + 1, borderSize + 1, '#');
     mvaddch(d->crossroadHeight - borderSize - 2, d->crossroadWidth - borderSize - 2, '#');
-    attroff(m->isHorizontalLightGreen ? COLOR_PAIR(greenText) : COLOR_PAIR(redText));
+    attroff(m->isVerticalLightGreen ? COLOR_PAIR(greenText) : COLOR_PAIR(redText));
 
     attron(COLOR_PAIR(defaultText));
     mvaddch(borderSize + 1, d->crossroadWidth - borderSize - 1, '-');
     mvaddch(d->crossroadHeight - borderSize - 2, borderSize, '-');
     attroff(COLOR_PAIR(defaultText));
 
-    attron(m->isHorizontalLightGreen ? COLOR_PAIR(redText) : COLOR_PAIR(greenText));
+    attron(m->isVerticalLightGreen ? COLOR_PAIR(redText) : COLOR_PAIR(greenText));
     mvaddch(borderSize + 1, d->crossroadWidth - borderSize - 2, '#');
     mvaddch(d->crossroadHeight - borderSize - 2, borderSize + 1, '#');
-    attroff(m->isHorizontalLightGreen ? COLOR_PAIR(redText) : COLOR_PAIR(greenText));
+    attroff(m->isVerticalLightGreen ? COLOR_PAIR(redText) : COLOR_PAIR(greenText));
 }
 void displayLineOfCars(const int x, const int y, const enum Direction dir, const int len, const struct Vehicle* cars) {
     switch (dir) {
         case north:
             for (int i = len-1; i >= 0; --i) {
+                if (cars[i].isPrivileged) attron(COLOR_PAIR(redText));
                 mvaddch(y - i, x, '0' + cars[i].id % 10);
+                if (cars[i].isPrivileged) attroff(COLOR_PAIR(redText));
             }
             break;
         case south:
             for (int i = 0; i < len; ++i) {
+                if (cars[i].isPrivileged) attron(COLOR_PAIR(redText));
                 mvaddch(y + i, x, '0' + cars[i].id % 10);
+                if (cars[i].isPrivileged) attroff(COLOR_PAIR(redText));
             }
             break;
         case west:
             for (int i = len-1; i >= 0; --i) {
+                if (cars[i].isPrivileged) attron(COLOR_PAIR(redText));
                 mvaddch(y, x - i, '0' + cars[i].id % 10);
+                if (cars[i].isPrivileged) attroff(COLOR_PAIR(redText));
             }
             break;
         case east:
             for (int i = 0; i < len; ++i) {
+                if (cars[i].isPrivileged) attron(COLOR_PAIR(redText));
                 mvaddch(y, x + i, '0' + cars[i].id % 10);
+                if (cars[i].isPrivileged) attroff(COLOR_PAIR(redText));
             }
             break;
         default:

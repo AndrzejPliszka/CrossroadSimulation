@@ -100,7 +100,6 @@ void deleteCarsFromRoad(struct CrossroadManager* m, const enum Direction roadDir
             if (relativeDirection == left) {
                 bool canSafelyDrive = true;
                 for (int j = 0; j < m->numberOfPassedVehicles; ++j) {
-                    enum Direction directionForward = getDirectionGivenRelative(roadDir, forward);
                     if (m->passedVehicles[j].direction == getDirectionGivenRelative(roadDir, forward) &&
                         (m->passedVehicles[j].relativeDirection == forward || (
                             m->passedVehicles[j].relativeDirection == right
@@ -113,6 +112,10 @@ void deleteCarsFromRoad(struct CrossroadManager* m, const enum Direction roadDir
 
             const struct Vehicle deletedCar = deleteNthCarFromLane(&m->roads[roadDir].lanes[i], 0);
             updateCrossroadStatisticsOnCarDeletion(&deletedCar, &m->statistics, m->currentTimestamp);
+
+            if (deletedCar.isPrivileged && (roadDir == west || roadDir == east)) --m->horizontalPrivilegedVehiclesCounter;
+            else if (deletedCar.isPrivileged && (roadDir == north || roadDir == south)) --m->verticalPrivilegedVehiclesCounter;
+
             ++m->roads[roadDir].roadCarCounter;
             m->passedVehicles[m->numberOfPassedVehicles] = (struct PassedVehicle){
                 .direction = roadDir,
@@ -128,7 +131,7 @@ void deleteCarsFromRoad(struct CrossroadManager* m, const enum Direction roadDir
 void deleteDrivenCars(struct CrossroadManager* m) {
     m->numberOfPassedVehicles = 0;
     for (int i = 0; i < maxVehiclePriorities; ++i) {
-        if (m->isHorizontalLightGreen) {
+        if (m->isVerticalLightGreen) {
             deleteCarsFromRoad(m, north, i);
             deleteCarsFromRoad(m, south, i);
         }
@@ -174,10 +177,15 @@ void spawnNewCars(struct CrossroadManager* m) {
         for (int j = 0; j < m->roads[i].numberOfLanes; ++j) {
             const double randomNum = (double)rand()/(double)RAND_MAX;
             if (randomNum <= m->roads[i].carSpawnProbability) {
+                const double chanceOfPrivileged = m->roads[i].carSpawnProbability * 0.1;
                 const auto car = (struct Vehicle){
                     .id = m->currentCarId,
                     .creationTimestamp = m->currentTimestamp,
+                    .isPrivileged = randomNum < chanceOfPrivileged ? true : false
                 };
+                if (car.isPrivileged && (i == west || i == east)) ++m->horizontalPrivilegedVehiclesCounter;
+                else if (car.isPrivileged && (i == north || i == south)) ++m->verticalPrivilegedVehiclesCounter;
+
                 ++m->currentCarId;
                 addSpecificCarToLane(&m->roads[i].lanes[j], &car);
             }
