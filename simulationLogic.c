@@ -57,8 +57,11 @@ struct CrossroadManager initializeCrossroadManager(FILE* f, const struct DataFro
     struct Road roads[maxDirections] = {};
 
     if (f != nullptr) {
-        getCrossroadData(f, &trafficLightChange, &timestamp, &isVerticalLightGreen, &currentCarId);
-        getCrossroadStatistics(f, &stats);
+        if (!getCrossroadData(f, &trafficLightChange, &timestamp, &isVerticalLightGreen, &currentCarId))
+            displayFileError();
+
+        if (!getCrossroadStatistics(f, &stats))
+            displayFileError();
 
         for (int i = 0; i < maxDirections; ++i) {
             roads[i] = getRoadFromFile(f, i);

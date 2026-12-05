@@ -25,7 +25,7 @@ struct DataFromUser {
 
 void setupMenu();
 unsigned int getSeedFromUser();
-bool getStringFromUser(char* path, const char* messageToUser);
+bool getStringFromUser(char* string, const char* messageToUser);
 struct DataFromUser getInfoFromUser();
 FILE* getFileFromUser();
 void printRoadInfo(enum Direction direction, const struct CrossroadManager* m);
@@ -36,6 +36,7 @@ void displayCars(const struct CrossroadManager* m, const struct DataAboutDisplay
 void displaySimulation(const struct CrossroadManager* m);
 void displaySavingMenu(const struct CrossroadManager* m);
 void displaySummary(const struct CrossroadManager *m);
+void displayFileError();
 int getCharacter();
 
 #endif //CROSSROADSIMULATION_DISPLAYMANAGER_H

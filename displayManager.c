@@ -43,32 +43,37 @@ void setupMenu() {
 
 unsigned int getSeedFromUser() {
     char buffer[10] = {};
-    unsigned int seed;
+    int seed;
 
+    bool error = false;
     do {
-        printw("Input your seed (leave empty if you want random seed):\n");
+        error = false;
+        printw("Input your seed (leave empty if you want random seed): ");
         refresh();
 
         if (getnstr(buffer, sizeof(buffer) - 1) == ERR) {
-            errno = ERANGE;
+            error = true;
             continue;
         }
         refresh();
-        if (buffer[0] == '\n')
-            seed = (unsigned int)time(nullptr);
-        else
-            seed = (int)strtol(buffer, nullptr, 10);
+        if (buffer[0] == '\n' || buffer[0] == '\0') {
+            seed = (int)time(nullptr);
+            break;
+        }
 
-        if (errno == ERANGE)
-            printw("Your number was out of range!\n");
+        if (!getInt(buffer, &seed)) {
+            error = true;
+            continue;
+        }
+
         refresh();
-    } while (errno == ERANGE);
+    } while (error);
 
     errno = 0;
     return seed;
 }
 
-bool getStringFromUser(char* path, const char* messageToUser) {
+bool getStringFromUser(char* string, const char* messageToUser) {
     char buffer[100] = {};
     echo();
 
@@ -83,10 +88,10 @@ bool getStringFromUser(char* path, const char* messageToUser) {
 
             int count = 0;
             for (int i = 0; buffer[i] != '\0'; i++) {
-                path[i] = buffer[i];
+                string[i] = buffer[i];
                 count++;
             }
-            path[count] = '\0';
+            string[count] = '\0';
             return true;
         }
 
@@ -108,34 +113,67 @@ void displaySavingMenu(const struct CrossroadManager* m) {
 }
 
 FILE* getFileFromUser() {
-    char buffer[100];
+    char buffer[100] = {};
     const bool didSucceed = getStringFromUser(buffer,
-        "Enter file name of saved scenario (if you don't have one, leave blank)\n");
+        "Enter file name of saved scenario (if you don't have one, leave blank): ");
     if (didSucceed) {
         return fopen(buffer, "r");
     }
+    if (!(buffer[0] == '\n' || buffer[0] == '\0'))
+        printw("This file doesn't exist.\n");
 
     return nullptr;
 }
 
 struct DataFromUser getInfoFromUser() {
-    char buffer[100] = {};
+    char buffer[50] = {};
+    char buffer2[50] = {};
 
-    getStringFromUser(buffer, "Please enter traffic light cooldown");
-    const int trafficLightCooldown = (int)strtol(buffer, nullptr, 10);
-
+    printw("Please specify following information about simulation: \n");
     struct RoadUserData roadData[4];
+    int trafficLightCooldown = 0;
+
+    while (true) {
+        getStringFromUser(buffer, "Traffic light cooldown: ");
+        getInt(buffer, &trafficLightCooldown);
+
+        if (trafficLightCooldown > 0)
+            break;
+        printw("Cooldown needs to be a positive integer!\n");
+    }
 
     for (int i = 0; i < maxDirections; ++i) {
-        char tmpBuffer[256];
-        snprintf(tmpBuffer, 256, "Please enter lane amount and probability "
-                                 "of spawning new car for cars on %s road. (separated by space) \n",
-                                 getStringFromDirection(i));
+        char messageBuffer[128];
 
-        getStringFromUser(buffer, tmpBuffer);
+        snprintf(messageBuffer, 128, "Amount of lanes on %s road (max 6): ", getStringFromDirection(i));
+        getStringFromUser(buffer, messageBuffer);
+        int numberOfLanes;
+
+        snprintf(messageBuffer, 128, "Probability (from 0 to 1) of cars appearing on %s road: ", getStringFromDirection(i));
+        getStringFromUser(buffer2, messageBuffer);
+        double carProbability;
+
+        if (!getInt(buffer, &numberOfLanes) || !getDouble(buffer2, &carProbability) ) {
+            printw("There was problem with your input! Please try again!\n");
+            --i;
+            continue;
+        }
+
+        if (numberOfLanes <= 0 || numberOfLanes > 6){
+            printw("Please enter valid number of lanes!\n");
+            --i;
+            continue;
+        }
+
+        if (carProbability < 0 || carProbability > 1){
+            printw("Please enter valid probability!\n");
+            --i;
+            continue;
+        }
+
         roadData[i] = (struct RoadUserData){
-            .numberOfLanes = (int)strtol(strtok(buffer, " "), nullptr, 10),
-            .carSpawnProbability = strtof(strtok(nullptr, " "), nullptr),
+            .numberOfLanes = numberOfLanes,
+            .carSpawnProbability = carProbability,
         };
     }
     return (struct DataFromUser){
@@ -460,6 +498,18 @@ void displaySummary(const struct CrossroadManager *m) {
     }
 
     refresh();
+}
+
+void displayFileError() {
+    clear();
+    printw("There was error in your file!\n"
+           "Please next time start program without a file, or give file with correct format!\n"
+           "Closing...");
+
+
+    getch();
+    endwin();
+    exit(EXIT_FAILURE);
 }
 
 //Made because C apparently DO NOT have a single function to clear entire buffer >:(

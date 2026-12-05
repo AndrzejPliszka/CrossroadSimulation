@@ -1,8 +1,13 @@
 #include "string.h"
 #include "stdio.h"
 #include "stdlib.h"
+#include "errno.h"
 
 #include "fileManagement.h"
+
+#include <limits.h>
+
+#include "displayManager.h"
 
 void saveDataToFile(FILE* file, const struct CrossroadManager* m) {
     fprintf(file, "%d %d %d %d\n",
@@ -33,14 +38,50 @@ void saveDataToFile(FILE* file, const struct CrossroadManager* m) {
     }
 }
 
-void getVehiclesFromFile(struct Vehicle** vehicles, FILE* file, const int vehicleLength, const int vehicleCapacity) {
+bool getInt(char* buffer, int* number) {
+    errno = 0;
+    const char* readBuffer = strtok(buffer, " ");
+    if (readBuffer == nullptr)
+        return false;
+
+    char* numberEnd;
+    const long readNumber = strtol(readBuffer, &numberEnd, 10);
+    if (numberEnd == buffer || (*numberEnd != '\0' && *numberEnd != '\n') || errno == ERANGE || readNumber > INT_MAX || readNumber < INT_MIN) {
+        errno = 0;
+        return false;
+    }
+    errno = 0;
+    *number = (int)readNumber;
+    return true;
+}
+
+bool getDouble(char* buffer, double* number) {
+    errno = 0;
+    const char* readBuffer = strtok(buffer, " ");
+    if (readBuffer == nullptr)
+        return false;
+
+    char* numberEnd;
+    const double readNumber = strtod(readBuffer, &numberEnd);
+    if (numberEnd == buffer || (*numberEnd != '\0' && *numberEnd != '\n') || errno == ERANGE) {
+        errno = 0;
+        return false;
+    }
+    errno = 0;
+    *number = readNumber;
+    return true;
+}
+
+bool getVehiclesFromFile(struct Vehicle** vehicles, FILE* file, const int vehicleLength, const int vehicleCapacity) {
     char buffer[100];
     *vehicles = (struct Vehicle*)calloc(vehicleCapacity, sizeof(struct Vehicle));
     for (int i = 0; i < vehicleLength; ++i) {
         fgets(buffer, sizeof buffer, file);
 
-        const int id = (int)strtol(strtok(buffer, " "), nullptr, 10);
-        const int creationTimestamp = (int)strtol(strtok(nullptr, " "), nullptr, 10);
+        int id;
+        if (!getInt(buffer, &id)) return false;
+        int creationTimestamp;
+        if (!getInt(nullptr, &creationTimestamp)) return false;
 
         (*vehicles)[i] = (struct Vehicle){
             .id = id,
@@ -48,16 +89,22 @@ void getVehiclesFromFile(struct Vehicle** vehicles, FILE* file, const int vehicl
             .isPrivileged = false,
         };
     }
+    return true;
 }
 
-void getLanesFromFile(struct Lane** lanes, FILE* file, const int laneAmount, const enum Direction roadDirection) {
+bool getLanesFromFile(struct Lane** lanes, FILE* file, const int laneAmount, const enum Direction roadDirection) {
     char buffer[100];
     *lanes = (struct Lane*)malloc(sizeof(struct Lane) * laneAmount);
     for (int i = 0; i < laneAmount; ++i) {
         fgets(buffer, sizeof buffer, file);
 
-        const int vehiclesLength = (int) strtol(strtok(buffer, " "), nullptr, 10);
-        const int vehiclesCapacity = (int) strtol(strtok(nullptr, " "), nullptr, 10);
+        int vehiclesLength;
+        if(!getInt(buffer, &vehiclesLength)) return false;
+
+        int vehiclesCapacity;
+        if(!getInt(nullptr, &vehiclesCapacity)) return false;
+
+
         enum RelativeDirection relativeDirection = forward;
         if (i < laneAmount / 3)
             relativeDirection = (roadDirection == south || roadDirection == west) ? left : right;
@@ -65,7 +112,7 @@ void getLanesFromFile(struct Lane** lanes, FILE* file, const int laneAmount, con
             relativeDirection = (roadDirection == south || roadDirection == west) ? right : left;
 
         struct Vehicle* vehicles = nullptr;
-        getVehiclesFromFile(&vehicles, file, vehiclesLength, vehiclesCapacity);
+        if (!getVehiclesFromFile(&vehicles, file, vehiclesLength, vehiclesCapacity)) return false;
 
         (*lanes)[i] = (struct Lane){
             .id = i,
@@ -75,18 +122,24 @@ void getLanesFromFile(struct Lane** lanes, FILE* file, const int laneAmount, con
             .vehiclesOnLane = vehicles,
         };
     }
+    return true;
 }
 
 struct Road getRoadFromFile(FILE* file, const enum Direction direction) {
     char buffer[50];
     fgets(buffer, sizeof buffer, file);
 
-    const int laneAmount = (int)strtol(strtok(buffer, " "), nullptr, 10);
-    const double probability = strtod(strtok(nullptr, " "), nullptr);
-    const int carPassedAmount = (int)strtol(strtok(nullptr, " "), nullptr, 10);
+    int laneAmount;
+    double probability;
+    int carPassedAmount;
+
+    if (!getInt(buffer, &laneAmount)) displayFileError();
+    if (!getDouble(nullptr, &probability)) displayFileError();
+    if (!getInt(nullptr, &carPassedAmount)) displayFileError();
 
     struct Lane* lanes = nullptr;
-    getLanesFromFile(&lanes, file, laneAmount, direction);
+    if (!getLanesFromFile(&lanes, file, laneAmount, direction))
+        displayFileError();
 
     return (struct Road){
         .direction = direction,
@@ -97,21 +150,28 @@ struct Road getRoadFromFile(FILE* file, const enum Direction direction) {
     };
 }
 
-void getCrossroadStatistics(FILE* file, struct CrossroadStatistics* statistics) {
+bool getCrossroadStatistics(FILE* file, struct CrossroadStatistics* statistics) {
     char buffer[30];
     fgets(buffer, sizeof buffer, file);
 
-    statistics->carCounter = (int)strtol(strtok(buffer, " "), nullptr, 10);
-    statistics->averageWaitingTime = strtof(strtok(nullptr, " "), nullptr);
+    if (!getInt(buffer, &statistics->carCounter)) return false;
+    if (!getDouble(nullptr, &statistics->averageWaitingTime)) return false;
+
+    return true;
 }
 
-void getCrossroadData(FILE* file, int* trafficLightCooldown, int* timestamp, bool* isGreenLight, int* currentCarId) {
+bool getCrossroadData(FILE* file, int* trafficLightCooldown, int* timestamp, bool* isGreenLight, int* currentCarId) {
     char buffer[30];
     fgets(buffer, sizeof buffer, file);
 
-    *trafficLightCooldown = (int)strtol(strtok(buffer, " "), nullptr, 10);
-    *timestamp = (int)strtol(strtok(nullptr, " "), nullptr, 10);
-    *isGreenLight = (bool)strtol(strtok(nullptr, " "), nullptr, 10);
-    *currentCarId = (int)strtol(strtok(nullptr, " "), nullptr, 10);
+    int greenLightInt;
+
+    if (!getInt(buffer, trafficLightCooldown)) return false;
+    if (!getInt(nullptr, timestamp)) return false;
+    if (!getInt(nullptr, &greenLightInt)) return false;
+    if (!getInt(nullptr, currentCarId)) return false;
+
+    *isGreenLight = (bool)greenLightInt;
+    return true;
 }
 
