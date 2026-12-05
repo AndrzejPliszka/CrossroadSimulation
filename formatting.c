@@ -13,6 +13,37 @@ char* getNumberEndString(const int number) {
     return "st";
 }
 
+enum Direction getDirectionGivenRelative(const enum Direction direction, const enum RelativeDirection relativeDirection) {
+    switch (direction) {
+        case west:
+            switch (relativeDirection) {
+            case left: return north;
+            case forward: return east;
+            case right: return south;
+            }
+        case east:
+            switch (relativeDirection) {
+            case right: return north;
+            case forward: return west;
+            case left: return south;
+            }
+        case north:
+            switch (relativeDirection) {
+            case right: return west;
+            case forward: return south;
+            case left: return east;
+            }
+        case south:
+            switch (relativeDirection) {
+            case left: return west;
+            case forward: return north;
+            case right: return east;
+            }
+        default:
+            return 0;
+    }
+}
+
 
 enum Direction getDirectionFromString(char string[]) {
     if (strcmp(string, "west") == 0)

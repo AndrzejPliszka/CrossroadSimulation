@@ -309,6 +309,63 @@ void displayCars(const struct CrossroadManager* m, const struct DataAboutDisplay
     refresh();
 }
 
+void displayCarsAtTheEndOfRoad(const enum Direction dir, const int laneId, const int len, const struct Vehicle* cars, const struct DataAboutDisplay* d) {
+    int totalLaneOffset = 0;
+    int offset = 0;
+    switch (dir) {
+        case south:
+            totalLaneOffset = (d->northLaneAmount + laneId) * (1 + verticalLaneLength) + 1;
+            offset = laneOffset + totalLaneOffset + verticalLaneLength / 2;
+            displayLineOfCars(offset, borderSize, dir, len, cars);
+            break;
+        case north:
+            totalLaneOffset = laneId * (1 + verticalLaneLength) + 1;
+            offset = laneOffset + totalLaneOffset + verticalLaneLength / 2;
+            displayLineOfCars(offset, d->crossroadHeight - borderSize-len, dir, len, cars);
+            break;
+        case east:
+            offset = laneOffset + laneId * 2 + 1;
+            displayLineOfCars(borderSize, offset, dir, len, cars);
+            break;
+        case west:
+            offset = laneOffset + (d->eastLaneAmount + laneId) * 2 + 1;
+            displayLineOfCars(d->crossroadWidth - borderSize-len, offset, dir, len, cars);
+            break;
+        default:
+            break;
+    }
+}
+
+void displayPassedCars(const struct PassedVehicle v[], const int vehiclesLength, const struct DataAboutDisplay* d) {
+    struct Vehicle vehiclesDrivingLeft[vehiclesLength];
+    int vehiclesDrivingLeftLen = 0;
+    struct Vehicle vehiclesDrivingRight[vehiclesLength];
+    int vehiclesDrivingRightLen = 0;
+    enum Direction leftDirection;
+    for (int i = 0; i < vehiclesLength; ++i) {
+        if (i == 0)
+            leftDirection = getDirectionGivenRelative(v[i].direction, left);
+
+
+        if (v[i].relativeDirection == forward)
+            displayCarsAtTheEndOfRoad(v[i].direction, v[i].laneId, 1, &v[i].vehicle, d);
+        else {
+            const enum Direction direction = getDirectionGivenRelative(v[i].direction, v[i].relativeDirection);
+            if (direction == leftDirection) {
+                vehiclesDrivingLeft[vehiclesDrivingLeftLen] = v[i].vehicle;
+                ++vehiclesDrivingLeftLen;
+            }
+            else {
+                vehiclesDrivingRight[vehiclesDrivingRightLen] = v[i].vehicle;
+                ++vehiclesDrivingRightLen;
+            }
+        }
+    }
+    const enum Direction rightDirection = getDirectionGivenRelative(leftDirection, forward);
+    displayCarsAtTheEndOfRoad(rightDirection, 0, vehiclesDrivingLeftLen, vehiclesDrivingLeft, d);
+    displayCarsAtTheEndOfRoad(leftDirection, 0, vehiclesDrivingRightLen, vehiclesDrivingRight, d);
+}
+
 void displaySimulation(const struct CrossroadManager* m) {
     const int horizontalLaneAmount = m->roads[west].numberOfLanes + m->roads[east].numberOfLanes;
     const int verticalLaneAmount = m->roads[north].numberOfLanes + m->roads[south].numberOfLanes;
@@ -327,6 +384,7 @@ void displaySimulation(const struct CrossroadManager* m) {
     displaySimulationInfo(m, &data);
     displayTrafficLights(m, &data);
     displayCars(m, &data);
+    displayPassedCars(m->passedVehicles, m->numberOfPassedVehicles, &data);
 
     //printw("Current timestamp: %d\n", m->currentTimestamp);
     //printw("Car Counter: %d\n", m->statistics.carCounter);

@@ -2,6 +2,7 @@
 #include <stdio.h>
 
 #include "carManager.h"
+#include "formatting.h"
 
 void addSpecificCarToLane(struct Lane* lane, const struct Vehicle* car) {
     if (lane->vehiclesOnLane == nullptr) {
@@ -52,38 +53,6 @@ struct Vehicle deleteNthCarFromLane(struct Lane* lane, const int n) {
     }
     --lane->vehiclesLength;
     return deletedVehicle;
-}
-
-enum Direction getDirectionGivenRelative(const enum Direction direction, const enum RelativeDirection relativeDirection) {
-    switch (direction) {
-        case west:
-            switch (relativeDirection) {
-                case left: return north;
-                case forward: return east;
-                case right: return south;
-            }
-        case east:
-            switch (relativeDirection) {
-                case right: return north;
-                case forward: return west;
-                case left: return south;
-            }
-        case north:
-            switch (relativeDirection) {
-                case right: return west;
-                case forward: return south;
-                case left: return east;
-            }
-        case south:
-            switch (relativeDirection) {
-                case left: return west;
-                case forward: return north;
-                case right: return east;
-            }
-        default:
-            perror("CRITICAL ERROR");
-            return north;
-    }
 }
 
 void deleteCarsFromRoad(struct CrossroadManager* m, const enum Direction roadDir, const enum VehiclePriorities prio) {
