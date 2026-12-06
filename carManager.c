@@ -21,13 +21,6 @@ void addSpecificCarToLane(struct Lane* lane, const struct Vehicle* car) {
     lane->vehiclesOnLane[lane->vehiclesLength++] = *car;
 }
 
-/*void addNewCarToLane(struct Lane* lane, const int currentTimestamp) {
-    static int currentVehicleId = 0;
-    const struct Vehicle car = {currentVehicleId, currentTimestamp};
-    addSpecificCarToLane(lane, &car);
-    ++currentVehicleId;
-}*/
-
 int getCarWaitingTime(const struct Vehicle* car, const int currentTimestamp) {
     return currentTimestamp - car->creationTimestamp;
 }
@@ -59,8 +52,6 @@ void deleteCarsFromRoad(struct CrossroadManager* m, const enum Direction roadDir
     for (int i = 0; i < m->roads[roadDir].numberOfLanes; ++i) {
         if (m->roads[roadDir].lanes[i].vehiclesLength > 0) {
             const enum RelativeDirection relativeDirection = m->roads[roadDir].lanes[i].direction;
-            if (prio == priorityPrivileged)
-                continue;
             if (prio == priorityForwardRight && relativeDirection == left)
                 continue;
             if (prio == priorityLeft && (relativeDirection == right || relativeDirection == forward))
@@ -146,7 +137,7 @@ void spawnNewCars(struct CrossroadManager* m) {
         for (int j = 0; j < m->roads[i].numberOfLanes; ++j) {
             const double randomNum = (double)rand()/(double)RAND_MAX;
             if (randomNum <= m->roads[i].carSpawnProbability) {
-                const double chanceOfPrivileged = m->roads[i].carSpawnProbability * 0.1;
+                const double chanceOfPrivileged = m->roads[i].carSpawnProbability * 0.01;
                 const auto car = (struct Vehicle){
                     .id = m->currentCarId,
                     .creationTimestamp = m->currentTimestamp,
@@ -164,7 +155,7 @@ void spawnNewCars(struct CrossroadManager* m) {
 
 void simulateCarMovement(struct CrossroadManager* m) {
     deleteDrivenCars(m);
-    moveCarsToAvailableLanes(m);
+    //moveCarsToAvailableLanes(m);
 }
 
 

@@ -11,10 +11,14 @@
 #include "fileManagement.h"
 
 #include "curses.h"
-
+//Size of border used to calculate other elements (NOT USED FOR DRAWING BORDER, so it is de facto padding)
 constexpr int borderSize = 1;
+//How many cars can be seen on one lane
 constexpr int laneSize = 5;
+//Length of vertical lane (if it would be 1, as horizontal lane, then the simulation would look significantly uglier)
+//Cars always spawn at the middle of a lane
 constexpr int verticalLaneLength = 3;
+//Horizontal/vertical offset from screen corner to first lane (it is different constant, because it is often used)
 constexpr int laneOffset = borderSize + laneSize;
 
 enum displayColors : short {
@@ -125,51 +129,81 @@ FILE* getFileFromUser() {
     return nullptr;
 }
 
-struct DataFromUser getInfoFromUser() {
-    char buffer[50] = {};
-    char buffer2[50] = {};
-
-    printw("Please specify following information about simulation: \n");
-    struct RoadUserData roadData[4];
-    int trafficLightCooldown = 0;
+bool getTrafficLightCooldownFromUser(int* trafficLightCooldown) {
+    char buffer[3];
 
     while (true) {
         getStringFromUser(buffer, "Traffic light cooldown: ");
-        getInt(buffer, &trafficLightCooldown);
+        getInt(buffer, trafficLightCooldown);
 
-        if (trafficLightCooldown > 0)
-            break;
+        if (*trafficLightCooldown > 0)
+            return true;
         printw("Cooldown needs to be a positive integer!\n");
     }
+}
 
-    for (int i = 0; i < maxDirections; ++i) {
-        char messageBuffer[128];
+bool getAmountOfLanesFromUser(const enum Direction direction, int *amountOfLanes) {
+    char messageBuffer[128];
+    char buffer[3];
 
-        snprintf(messageBuffer, 128, "Amount of lanes on %s road (max 6): ", getStringFromDirection(i));
+    while (true) {
+        snprintf(messageBuffer, 128, "Amount of lanes on %s road (max 6): ",
+            getStringFromDirection(direction));
         getStringFromUser(buffer, messageBuffer);
         int numberOfLanes;
 
-        snprintf(messageBuffer, 128, "Probability (from 0 to 1) of cars appearing on %s road: ", getStringFromDirection(i));
-        getStringFromUser(buffer2, messageBuffer);
-        double carProbability;
-
-        if (!getInt(buffer, &numberOfLanes) || !getDouble(buffer2, &carProbability) ) {
+        if (!getInt(buffer, &numberOfLanes)) {
             printw("There was problem with your input! Please try again!\n");
-            --i;
             continue;
         }
 
         if (numberOfLanes <= 0 || numberOfLanes > 6){
             printw("Please enter valid number of lanes!\n");
-            --i;
             continue;
         }
 
-        if (carProbability < 0 || carProbability > 1){
-            printw("Please enter valid probability!\n");
-            --i;
+        *amountOfLanes = numberOfLanes;
+        return true;
+    }
+}
+
+bool getCarProbabilityFromUser(const enum Direction direction, double* carProbability) {
+    char messageBuffer[128];
+    char buffer[10];
+
+    double givenCarProbability;
+    while (true) {
+        snprintf(messageBuffer, 128, "Probability (from 0 to 1) of cars appearing on %s road: ", getStringFromDirection(direction));
+        getStringFromUser(buffer, messageBuffer);
+
+        if (!getDouble(buffer, &givenCarProbability) ) {
+            printw("There was problem with your input! Please try again!\n");
             continue;
         }
+
+        if (givenCarProbability < 0 || givenCarProbability > 1){
+            printw("Please enter valid probability!\n");
+            continue;
+        }
+
+        *carProbability = givenCarProbability;
+        return true;
+    }
+}
+
+struct DataFromUser getInfoFromUser() {
+    printw("Please specify following information about simulation: \n");
+    struct RoadUserData roadData[4];
+    int trafficLightCooldown = 0;
+
+    getTrafficLightCooldownFromUser(&trafficLightCooldown);
+
+    for (int i = 0; i < maxDirections; ++i) {
+        int numberOfLanes;
+        getAmountOfLanesFromUser(i, &numberOfLanes);
+
+        double carProbability;
+        getCarProbabilityFromUser(i, &carProbability);
 
         roadData[i] = (struct RoadUserData){
             .numberOfLanes = numberOfLanes,
@@ -240,13 +274,23 @@ void displayCrossroad(const struct CrossroadManager* m, const struct DataAboutDi
 }
 
 void displaySimulationInfo(const struct CrossroadManager* m, const struct DataAboutDisplay* d) {
+    const int xOffset = d->crossroadWidth + borderSize;
+    mvprintw(borderSize, xOffset, "Current timestamp: %d\n", m->currentTimestamp);
+    mvprintw(borderSize + 1, xOffset, "Car Counter: %d\n", m->statistics.carCounter);
+    mvprintw(borderSize + 2, xOffset, "Avg Waiting Time: %f\n", m->statistics.averageWaitingTime);
+    mvprintw(d->crossroadHeight - borderSize - 1, xOffset, "a - toggle automatic mode, q - quit");
+
+    int offset = 3;
+    for (int i = 0; i < maxDirections; ++i) {
+        for (int j = 0; j < m->roads[i].numberOfLanes; ++j) {
+            mvprintw(borderSize + offset++, xOffset, "%d%s lane of %s road has %d cars.",
+                     j+1, getNumberEndString(j+1), getStringFromDirection(i), m->roads[i].lanes[j].vehiclesLength);
+        }
+    }
+
     mvhline(0, d->crossroadWidth, '*', COLS - d->crossroadWidth);
     mvhline(d->crossroadHeight - borderSize, d->crossroadWidth, '*', COLS - d->crossroadWidth);
     mvvline(0, COLS - 1, '*', d->crossroadHeight);
-
-    mvprintw(borderSize, d->crossroadWidth + borderSize, "Current timestamp: %d\n", m->currentTimestamp);
-    mvprintw(borderSize + 1, d->crossroadWidth + borderSize, "Car Counter: %d\n", m->statistics.carCounter);
-    mvprintw(borderSize + 2, d->crossroadWidth + borderSize, "Avg Waiting Time: %f\n", m->statistics.averageWaitingTime);
 
     refresh();
 }
@@ -304,7 +348,7 @@ void displayLineOfCars(const int x, const int y, const enum Direction dir, const
     }
 }
 
-void displayCarLine(const int laneId, int len, const enum Direction dir, const struct DataAboutDisplay* d, const struct Vehicle* cars) {
+void displayCarLane(const int laneId, int len, const enum Direction dir, const struct DataAboutDisplay* d, const struct Vehicle* cars) {
     if (len > laneSize)
         len = laneSize;
 
@@ -315,23 +359,19 @@ void displayCarLine(const int laneId, int len, const enum Direction dir, const s
             totalLaneOffset = (d->northLaneAmount + laneId) * (1 + verticalLaneLength) + 1;
             offset = laneOffset + totalLaneOffset + verticalLaneLength / 2;
             displayLineOfCars(offset, d->crossroadHeight - laneOffset, dir, len, cars);
-            //mvvline(d->crossroadHeight - laneOffset, offset, '#', len);
             break;
         case north:
             totalLaneOffset = laneId * (1 + verticalLaneLength) + 1;
             offset = laneOffset + totalLaneOffset + verticalLaneLength / 2;
             displayLineOfCars(offset, laneOffset - 1, dir, len, cars);
-            //mvvline(laneOffset - len, offset, '#', len);
             break;
         case east:
             offset = laneOffset + laneId * 2 + 1;
             displayLineOfCars(d->crossroadWidth - laneOffset, offset, dir, len, cars);
-            //mvhline(offset, d->crossroadWidth - laneOffset, '#', len);
             break;
         case west:
             offset = laneOffset + (d->eastLaneAmount + laneId) * 2 + 1;
             displayLineOfCars(laneOffset - 1, offset, dir, len, cars);
-            //mvhline(offset, laneOffset - len, '#', len);
             break;
         default:
             break;
@@ -341,7 +381,7 @@ void displayCarLine(const int laneId, int len, const enum Direction dir, const s
 void displayCars(const struct CrossroadManager* m, const struct DataAboutDisplay *d) {
     for (int i = 0; i < maxDirections; ++i) {
         for (int j = 0; j < m->roads[i].numberOfLanes; ++j) {
-            displayCarLine(j, m->roads[i].lanes[j].vehiclesLength, i, d, m->roads[i].lanes[j].vehiclesOnLane);
+            displayCarLane(j, m->roads[i].lanes[j].vehiclesLength, i, d, m->roads[i].lanes[j].vehiclesOnLane);
         }
     }
     refresh();
@@ -375,15 +415,15 @@ void displayCarsAtTheEndOfRoad(const enum Direction dir, const int laneId, const
 }
 
 void displayPassedCars(const struct PassedVehicle v[], const int vehiclesLength, const struct DataAboutDisplay* d) {
+    if (vehiclesLength == 0)
+        return;
+
     struct Vehicle vehiclesDrivingLeft[vehiclesLength];
     int vehiclesDrivingLeftLen = 0;
     struct Vehicle vehiclesDrivingRight[vehiclesLength];
     int vehiclesDrivingRightLen = 0;
-    enum Direction leftDirection;
+    const enum Direction leftDirection = getDirectionGivenRelative(v[0].direction, left);;
     for (int i = 0; i < vehiclesLength; ++i) {
-        if (i == 0)
-            leftDirection = getDirectionGivenRelative(v[i].direction, left);
-
 
         if (v[i].relativeDirection == forward)
             displayCarsAtTheEndOfRoad(v[i].direction, v[i].laneId, 1, &v[i].vehicle, d);
@@ -423,60 +463,6 @@ void displaySimulation(const struct CrossroadManager* m) {
     displayTrafficLights(m, &data);
     displayCars(m, &data);
     displayPassedCars(m->passedVehicles, m->numberOfPassedVehicles, &data);
-
-    //printw("Current timestamp: %d\n", m->currentTimestamp);
-    //printw("Car Counter: %d\n", m->statistics.carCounter);
-    //printw("Avg Waiting Time: %f\n", m->statistics.averageWaitingTime);
-
-    /*
-    printf("********************************\n");
-    printf("Current timestamp: %d\n", m->currentTimestamp);
-    printf("Car Counter: %d\n", m->statistics.carCounter);
-    printf("Avg Waiting Time: %f\n", m->statistics.averageWaitingTime);
-
-
-    printf("Crossroad state:\n");
-    for (int i = 0; i < maxDirections; ++i) {
-        printRoadInfo(i, m);
-        for (int j = 0; j < m->roads[i].numberOfLanes; ++j) {
-            printf("\t%d%s lane: %d cars [",
-                j + 1,
-                getNumberEndString(j+1),
-                m->roads[i].lanes[j].vehiclesLength);
-
-            for (int k = 0; k < m->roads[i].lanes[j].vehiclesLength; ++k) {
-                printf(k == 0 ? "%d" : ", %d", m->roads[i].lanes[j].vehiclesOnLane[k].id);
-            }
-            printf("]\n");
-        }
-    }
-
-    printf("************************************\n");
-    printf("Press Enter to continue, press any other key to end.\n");
-
-
-    //Planned future map look
-/*
-constexpr int asciiNumberStart = 48;
-printf("*******************************\n"
-"* | | || |   * timestamp:%d%c   *\n"
-"* %c | || | %c-*                *\n"
-"*   | || |   *                *\n"
-"*---/ || \\---*                *\n"
-"*            *                *\n"
-"*===  <>  ===*                *\n"
-"*            *                *\n"
-"*---\\ || /---*                *\n"
-"*   | || |   *                *\n"
-"* -%c| || | %c *                *\n"
-"*   | || | | *                *\n"
-"*******************************\n",
-m->currentTimestamp / 10 == 0 ? m->currentTimestamp % 10 : m->currentTimestamp / 10,
-m->currentTimestamp / 10 != 0 ? + m->currentTimestamp % 10 : ' ',
-m->isHorizontalLightGreen ? '+' : '0',
-m->isHorizontalLightGreen ? '0' : '+',
-m->isHorizontalLightGreen ? '0' : '+',
-m->isHorizontalLightGreen ? '+' : '0');*/
 }
 
 void displaySummary(const struct CrossroadManager *m) {
@@ -510,14 +496,4 @@ void displayFileError() {
     getch();
     endwin();
     exit(EXIT_FAILURE);
-}
-
-//Made because C apparently DO NOT have a single function to clear entire buffer >:(
-int getCharacter() {
-    const int character = getchar();
-    if (character != '\n') {
-        int c;
-        while ((c = getchar()) != '\n' && c != EOF);
-    }
-    return character;
 }

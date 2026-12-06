@@ -19,10 +19,12 @@ int main(void) {
 
     struct CrossroadManager manager = initializeCrossroadManager(f, f == nullptr ? &userData : nullptr);
     manager.passedVehicles = calloc(manager.numberOfPassedVehicles, sizeof (struct  PassedVehicle));
+    manager.numberOfPassedVehicles = 0;
 
     bool automatic = false;
     displaySimulation(&manager);
 
+    curs_set(0);
     while (true){
         const char ch = getch();
         runTickOfSimulation(&manager);
@@ -38,6 +40,8 @@ int main(void) {
         } else if (ch == 'q')
             break;
     }
+    curs_set(1);
+    timeout(-1);
     updateAverageWaitingTimeAccordingToCarsOnCrossroad(&manager);
 
     displaySavingMenu(&manager);
@@ -45,41 +49,5 @@ int main(void) {
 
     getch();
     endwin();
-    /*
-    char input[100] = {};
-    printf("Welcome to crossroad simulation!\n");
-
-    printf("Enter seed of the generator: ");
-    //TODO: Add Validation!
-    fgets(input, sizeof input, stdin);
-    const long seed = strtol(input, nullptr, 10);
-    srand(seed);
-
-    printf("Enter - start simulation\n");
-    printf("F - start simulation with file data\n");
-    const int optionCharacter = getCharacter();
-
-    if (optionCharacter == 'f') {
-        printf("Enter path to file [can only be at max 99 characters long]: \n");
-        fgets(input, sizeof input, stdin);
-        input[strcspn(input, "\n")] = '\0';
-    }
-
-    struct CrossroadManager manager =
-        initializeCrossroadManager(optionCharacter == 'f' ? input : nullptr);
-
-    displaySimulation(&manager);
-    while (getchar() == '\n'){
-        runTickOfSimulation(&manager);
-        displaySimulation(&manager);
-    }
-
-    updateAverageWaitingTimeAccordingToCarsOnCrossroad(&manager);
-
-    FILE* file = fopen("../file.txt", "w");
-    saveDataToFile(file, &manager);
-    fclose(file);
-    displaySummary(&manager);
-    */
     return 0;
 }
